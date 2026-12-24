@@ -1,87 +1,40 @@
-# Welcome to React Router!
+# botyard-web
 
-A modern, production-ready template for building full-stack React applications using React Router.
+The web front end of the botyard platform: a static single-page app (React, Vite, Chakra UI) that signs users in with OIDC and calls backend APIs directly from the browser. It serves no API of its own.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+The first phase covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers). The project is set up; its pages and sign-in are not built yet.
 
-## Features
+## Setup
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+Requires the Node version in `engines` of `package.json`.
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
-
-```bash
-npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
+```sh
+npm ci                                   # also downloads the pinned OpenAPI file and generates the API types
+mkdir -p public && cp config.example.json public/config.json
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+Edit `public/config.json` (git-ignored) to point at your part-numbers service and OIDC provider: see [docs/configuration.md](docs/configuration.md) and [docs/keycloak.md](docs/keycloak.md).
 
-## Building for Production
+## Commands
 
-Create a production build:
-
-```bash
-npm run build
-```
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` | Typecheck and production build into `dist/` |
+| `npm run build:cloudflare` | `build`, then writes `dist/config.json`, `dist/_headers` and `wrangler.generated.jsonc` from `APP_CONFIG` |
+| `npm run typecheck`, `npm run lint`, `npm test` | The checks CI runs |
+| `npm run gen:api` | Downloads the pinned OpenAPI file and generates the types (also runs on install, dev and build) |
 
 ## Deployment
 
-### Docker Deployment
+Cloudflare Workers static assets:
 
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+```sh
+APP_CONFIG='{ ... }' npm run build:cloudflare
+npx wrangler deploy -c wrangler.generated.jsonc
 ```
 
-The containerized application can be deployed to any platform that supports Docker, including:
+## License
 
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+Apache-2.0. See [LICENSE](LICENSE). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).

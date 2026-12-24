@@ -1,0 +1,11 @@
+{
+  "orgName": "Example Robotics Club",
+  "apis": {
+    "partNumbers": { "baseUrl": "http://localhost:8080" }
+  },
+  "oidc": {
+    "authority": "https://sso.example.org/realms/example",
+    "clientId": "botyard-web",
+    "scope": "openid profile email"
+  }
+}

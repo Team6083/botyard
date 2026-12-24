@@ -1,0 +1,56 @@
+name: ci
+
+# Checks every pull request and push to main. No container image is built: the site is static files.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      # Production builds fail without a commit SHA.
+      APP_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      # postinstall downloads the pinned OpenAPI file and generates the types.
+      - run: npm ci
+      # Later steps use !cancelled() so one failing check does not hide the others.
+      - name: typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: test
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: build
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+  # Blocks a pull request only for vulnerabilities it introduces. Needs the repository's Dependency graph.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

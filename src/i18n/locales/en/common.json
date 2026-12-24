@@ -1,0 +1,14 @@
+{
+  "app": { "name": "botyard" },
+  "language": { "en": "English", "zh-TW": "繁體中文" },
+  "home": {
+    "title": "botyard",
+    "body": "The app is set up. Its pages are not built yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist or has moved.",
+    "home": "Go home"
+  },
+  "routeError": { "title": "Something went wrong", "body": "Reload the page and try again." }
+}
