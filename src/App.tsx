@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from '@team6083/ui';
 import { useState } from 'react';
 import { RouterProvider } from 'react-router';
+import { partNumbersBuild } from './api/builds';
 import { createAuthedFetch } from './api/fetch';
 import { createPartNumbersClient, PartNumbersContext } from './api/part-numbers/client';
 import { AppAuth } from './auth/AppAuth';
@@ -25,7 +26,7 @@ export function App() {
     return {
       manager,
       session,
-      partNumbers: createPartNumbersClient(config.apis.partNumbers.baseUrl, createAuthedFetch(session)),
+      partNumbers: createPartNumbersClient(config.apis.partNumbers.baseUrl, createAuthedFetch(session, partNumbersBuild.record)),
       queryClient: createQueryClient(),
     };
   });

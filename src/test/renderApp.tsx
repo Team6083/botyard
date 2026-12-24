@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
 import { createQueryClient } from '../App';
+import { partNumbersBuild } from '../api/builds';
 import { createAuthedFetch } from '../api/fetch';
 import { createPartNumbersClient, PartNumbersContext } from '../api/part-numbers/client';
 import { Provider } from '../components/Provider';
@@ -23,14 +24,14 @@ export function renderApp(path: string, handlers: Handlers) {
     if (typeof request === 'string') return new Response('{}', { status: 404 });
     const key = `${request.method} ${decodeURIComponent(new URL(request.url).pathname).replace('/api/v1', '')}`;
     const [status, body] = (await handlers[key]?.(request)) ?? apiError(500, `no_handler ${key}`);
-    return new Response(JSON.stringify(body), { status });
+    return new Response(JSON.stringify(body), { status, headers: { 'X-App-Version': '1.2.3', 'X-App-Commit': 'fedcba9876543210' } });
   });
   const auth = { getToken: async () => 'token', renew: async () => undefined, onAccepted: () => undefined, onUnauthenticated: async () => undefined };
   render(
     <I18nextProvider i18n={i18n}>
       <Provider>
         <QueryClientProvider client={createQueryClient()}>
-          <PartNumbersContext.Provider value={createPartNumbersClient('https://api.example.org', createAuthedFetch(auth))}>
+          <PartNumbersContext.Provider value={createPartNumbersClient('https://api.example.org', createAuthedFetch(auth, partNumbersBuild.record))}>
             <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
           </PartNumbersContext.Provider>
         </QueryClientProvider>

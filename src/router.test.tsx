@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CurrentSession } from './auth/useSession';
 import i18n from './i18n';
@@ -41,6 +41,18 @@ describe('home', () => {
     session.user = { name: 'Nora' } as CurrentSession['user'];
     renderApp('/', { 'GET /orgs': () => apiError(403, 'missing_role'), 'GET /projects': () => apiError(403, 'missing_role') });
     expect(await screen.findByRole('button', { name: i18n.t('auth.signOut') })).toBeTruthy();
+  });
+});
+
+describe('build info', () => {
+  it('lists the build of the API next to the one of this app', async () => {
+    session.user = { name: 'Eva' } as CurrentSession['user'];
+    renderApp('/', { 'GET /orgs': () => [200, { items: [org] }], 'GET /projects': () => [200, { items: [project] }] });
+    await screen.findAllByRole('link', { name: 'Robot 26' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Build details' })[0]!);
+    expect(await screen.findByText(i18n.t('app.partNumbersApi'))).toBeTruthy();
+    expect(screen.getByText('1.2.3')).toBeTruthy();
+    expect(screen.getByText('fedcba9')).toBeTruthy();
   });
 });
 

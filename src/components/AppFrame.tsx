@@ -2,6 +2,7 @@ import { AccountMenu, AppCommitProvider, AppShell, BuildInfo, LanguageMenu, memb
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
+import { usePartNumbersBuild } from '../api/builds';
 import { useSession } from '../auth/useSession';
 import { useRuntimeConfig, withBase } from '../config';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
@@ -17,6 +18,7 @@ export function AppFrame() {
   const { orgName } = useRuntimeConfig();
   const { pathname } = useLocation();
   const frontendOutdated = useFrontendOutdated({ buildCommit: __APP_COMMIT__, url: withBase('/version.json') });
+  const partNumbersBuild = usePartNumbersBuild();
   const isServerAdmin = useIsServerAdmin();
   const nav = modules
     .flatMap((m) => m.nav ?? [])
@@ -36,7 +38,14 @@ export function AppFrame() {
         nav={nav}
         renderLink={renderLink}
         account={<Account />}
-        buildInfo={<BuildInfo name={t('app.name')} commit={__APP_COMMIT__ === 'unknown' ? null : __APP_COMMIT__} builtAt={__APP_BUILT_AT__} />}
+        buildInfo={
+          <BuildInfo
+            name={t('app.name')}
+            commit={__APP_COMMIT__ === 'unknown' ? null : __APP_COMMIT__}
+            builtAt={__APP_BUILT_AT__}
+            components={partNumbersBuild ? [{ name: t('app.partNumbersApi'), ...partNumbersBuild }] : []}
+          />
+        }
       >
         <Outlet />
       </AppShell>
