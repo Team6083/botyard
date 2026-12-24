@@ -1,6 +1,6 @@
 import { Badge, Button, Stack } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { DataTable, EmptyState, PageColumn, TitleBar, type DataColumn } from '@team6083/ui';
+import { DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuLayers, LuPencil, LuPlus } from 'react-icons/lu';
@@ -34,37 +34,35 @@ function MaterialList() {
     { key: 'order', header: t('sortOrder'), numeric: true, width: '8rem', cell: (m) => m.sortOrder },
   ];
   return (
-    <PageColumn>
-      <Stack gap="6">
-        <TitleBar
-          level={1}
-          title={t('materials')}
-          description={t('materialsHelp')}
-          end={
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <LuPlus />
-              {t('newMaterial')}
-            </Button>
-          }
+    <Stack gap="6">
+      <TitleBar
+        level={1}
+        title={t('materials')}
+        description={t('materialsHelp')}
+        end={
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <LuPlus />
+            {t('newMaterial')}
+          </Button>
+        }
+      />
+      <DataTable
+        aria-label={t('materials')}
+        rows={materials.data}
+        columns={columns}
+        getRowId={(m) => m.id}
+        empty={<EmptyState icon={<LuLayers />} title={t('noMaterials')} />}
+        rowActions={(m) => [{ value: 'edit', label: t('common:actions.edit'), icon: <LuPencil />, onSelect: () => editing.show(m) }]}
+      />
+      <MaterialDialog open={creating} onClose={() => setCreating(false)} />
+      {editing.target && (
+        <MaterialDialog
+          open={editing.open}
+          onClose={editing.close}
+          material={editing.target}
+          load={async () => (await materials.refetch({ throwOnError: true })).data?.find((m) => m.id === editing.target!.id)}
         />
-        <DataTable
-          aria-label={t('materials')}
-          rows={materials.data}
-          columns={columns}
-          getRowId={(m) => m.id}
-          empty={<EmptyState icon={<LuLayers />} title={t('noMaterials')} />}
-          rowActions={(m) => [{ value: 'edit', label: t('common:actions.edit'), icon: <LuPencil />, onSelect: () => editing.show(m) }]}
-        />
-        <MaterialDialog open={creating} onClose={() => setCreating(false)} />
-        {editing.target && (
-          <MaterialDialog
-            open={editing.open}
-            onClose={editing.close}
-            material={editing.target}
-            load={async () => (await materials.refetch({ throwOnError: true })).data?.find((m) => m.id === editing.target!.id)}
-          />
-        )}
-      </Stack>
-    </PageColumn>
+      )}
+    </Stack>
   );
 }

@@ -1,6 +1,6 @@
 import { Button, HStack, Input, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { EmptyState, PageColumn, SignInButton, TitleBar } from '@team6083/ui';
+import { EmptyState, SignInButton, TitleBar } from '@team6083/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuFolderKanban, LuPlus, LuSearch } from 'react-icons/lu';
@@ -22,27 +22,25 @@ export function HomePage() {
   const isServerAdmin = useIsServerAdmin();
   const [creating, setCreating] = useState(false);
   return (
-    <PageColumn>
-      <Stack gap="8">
-        <TitleBar
-          level={1}
-          title={t('nav')}
-          end={isServerAdmin && (
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <LuPlus />
-              {t('newOrg')}
-            </Button>
-          )}
-        />
-        <PartNumberSearch />
-        {user ? (
-          <ProjectList />
-        ) : (
-          <EmptyState icon={<LuFolderKanban />} title={t('signIn.title')} description={t('signIn.body')} actions={<SignInButton onClick={signIn} />} />
+    <Stack gap="8">
+      <TitleBar
+        level={1}
+        title={t('nav')}
+        end={isServerAdmin && (
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <LuPlus />
+            {t('newOrg')}
+          </Button>
         )}
-        <OrgDialog open={creating} onClose={() => setCreating(false)} />
-      </Stack>
-    </PageColumn>
+      />
+      <PartNumberSearch />
+      {user ? (
+        <ProjectList />
+      ) : (
+        <EmptyState icon={<LuFolderKanban />} title={t('signIn.title')} description={t('signIn.body')} actions={<SignInButton onClick={signIn} />} />
+      )}
+      <OrgDialog open={creating} onClose={() => setCreating(false)} />
+    </Stack>
   );
 }
 

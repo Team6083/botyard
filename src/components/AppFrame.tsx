@@ -30,7 +30,7 @@ export function AppFrame() {
   return (
     <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
       <AppShell
-        width="wide"
+        width="column"
         appName={t('app.name')}
         orgName={orgName}
         nav={nav}
