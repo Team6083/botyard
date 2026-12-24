@@ -34,28 +34,62 @@ const rowAction = async (page: Page, name: string, action: string) => {
   await page.getByRole('menuitem', { name: action }).click();
 };
 
+/** Opening a field for editing must not move the columns. */
+async function expectSteadyColumns(page: Page, label: string) {
+  const widths = () => page.getByRole('columnheader').evaluateAll((all) => all.map((h) => Math.round(h.getBoundingClientRect().width)));
+  const before = await widths();
+  await page.getByRole('button', { name: `${label}: ` }).click();
+  await expect(page.getByRole('textbox', { name: label })).toBeFocused();
+  const during = await widths();
+  await page.keyboard.press('Escape');
+  expect(during.map((w, i) => Math.abs(w - before[i]!) <= 2), `${label}: ${before.join()} -> ${during.join()}`).not.toContain(false);
+}
+
+/** Types over a value in a table; clicking the page title leaves the field, which saves. */
+async function editCell(page: Page, label: string, value: string, shown = value) {
+  await page.getByRole('button', { name: `${label}: ` }).click();
+  await page.getByRole('textbox', { name: label }).fill(value);
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(page.getByRole('button', { name: `${label}: ${shown}`, exact: true })).toBeEnabled();
+}
+
 test('a BOM from the first line to a release', async ({ page, request, browser }) => {
-  const { api, base, mod, wheel } = await project(page, request);
+  const { base, mod } = await project(page, request);
   await page.goto(`${base}/bom`);
   await expect(page.getByText('The BOM has no lines yet')).toBeVisible();
   await addLine(page, 'Part or assembly', 'Part or assembly', 'Swerve module', '4');
   await page.getByRole('navigation', { name: 'Assemblies' }).getByRole('link', { name: 'Swerve module' }).click();
   await addLine(page, 'Part or assembly', 'Part or assembly', 'Wheel', '1');
-  await addLine(page, 'Partbook part', 'Partbook part', 'Ball bearing 608', '3');
-  await expect(row(page, 'Ball bearing 608')).toContainText('Example Bearings EB-608');
+  await addLine(page, 'Partbook COTs', 'Partbook COTs', 'Ball bearing 608', '3');
+  await expect(row(page, 'Ball bearing 608')).toContainText('Example Bearings / EB-608');
+  await editCell(page, 'Quantity of Wheel', '2');
+  await editCell(page, 'Quantity of Wheel', '1');
+  await expectSteadyColumns(page, 'Quantity of Wheel');
+  await expectSteadyColumns(page, 'Note of Wheel');
+  await editCell(page, 'Note of Wheel', 'Check the tread on both sides before every match, and swap it when it is worn');
+  await expectSteadyColumns(page, 'Note of Wheel');
+  await page.getByRole('button', { name: 'Quantity of Wheel: ' }).click();
+  await page.getByRole('textbox', { name: 'Quantity of Wheel' }).fill('12');
+  await page.screenshot({ path: 'e2e/screenshots/bom-editing-desktop.png', animations: 'disabled' });
+  // Moving on with Tab saves too.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Quantity of Wheel: 12' })).toBeEnabled();
+  await editCell(page, 'Quantity of Wheel', '1');
+  await page.reload();
+  await expect(row(page, 'Wheel')).toContainText('Check the tread');
 
-  await page.getByRole('tab', { name: 'Custom parts' }).click();
-  await page.getByRole('button', { name: 'New custom part' }).click();
+  await page.getByRole('tab', { name: 'Custom COTs' }).click();
+  await page.getByRole('button', { name: 'New custom COTs' }).click();
   await dialog(page).getByLabel('Name').fill('Mystery bearing');
   await dialog(page).getByRole('button', { name: 'Add' }).click();
   await expect(row(page, 'Mystery bearing')).toBeVisible();
   await page.goto(`${base}/bom?assembly=${mod.code}`);
-  await addLine(page, 'Custom part', 'Custom part', 'Mystery bearing', '2');
+  await addLine(page, 'Custom COTs', 'Custom COTs', 'Mystery bearing', '2');
 
   // Linking merges the custom part's line into the partbook one: 3 + 2.
-  await page.getByRole('tab', { name: 'Custom parts' }).click();
+  await page.getByRole('tab', { name: 'Custom COTs' }).click();
   await rowAction(page, 'Mystery bearing', 'Link to partbook');
-  await dialog(page).getByRole('combobox', { name: 'Partbook part' }).fill('608');
+  await dialog(page).getByRole('combobox', { name: 'Partbook COTs' }).fill('608');
   await expect(page.getByRole('option')).toContainText('Hardware / Bearings');
   await page.getByRole('option').click();
   await dialog(page).getByRole('button', { name: 'Link to partbook' }).click();
@@ -73,19 +107,32 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await page.getByRole('tab', { name: 'Totals' }).click();
   await expect(row(page, 'Ball bearing 608').getByRole('cell').nth(4)).toHaveText('22');
 
-  await rowAction(page, 'Wheel', 'Set spares or material');
+  await rowAction(page, 'Wheel', 'Override');
   await dialog(page).getByLabel('Material').selectOption({ label: 'Aluminium 6061' });
   await dialog(page).getByLabel('Spares').fill('2');
   await dialog(page).getByRole('button', { name: 'Save' }).click();
-  await expect(row(page, 'Wheel')).toContainText('Set by hand');
+  await expect(row(page, 'Wheel')).toContainText('Overridden');
   await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');
+  // Typing over the spares keeps the material; emptying them goes back to the rules.
+  await expectSteadyColumns(page, 'Spares of Wheel');
+  await editCell(page, 'Spares of Wheel', '3');
+  await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');
+  await editCell(page, 'Spares of Wheel', '', '0');
+  await expect(row(page, 'Wheel')).not.toContainText('Overridden');
+  await editCell(page, 'Spares of Wheel', '2');
   await page.getByRole('tab', { name: 'Overrides' }).click();
   await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');
 
   // A missing revision blocks the release until it is set on the part.
   await expect(page.getByRole('button', { name: 'Release', exact: true })).toHaveCount(0);
-  await api('PATCH', `/items/${wheel.id}`, { revision: 1 }, wheel.version);
-  await page.reload();
+  await page.getByRole('tab', { name: 'Totals' }).click();
+  await expect(row(page, 'Wheel')).toContainText('Missing');
+  await expect(page.getByRole('button', { name: 'Revision of Wheel: ' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(page.getByPlaceholder('Search by name or part number')).toBeVisible();
+  await expectSteadyColumns(page, 'Revision of Wheel');
+  await editCell(page, 'Revision of Wheel', '1');
+  await page.getByRole('tab', { name: 'BOM', exact: true }).click();
   await page.getByRole('button', { name: 'Release', exact: true }).click();
   await dialog(page).getByLabel('Label').fill('Before regionals');
   await dialog(page).getByRole('button', { name: 'Release', exact: true }).click();

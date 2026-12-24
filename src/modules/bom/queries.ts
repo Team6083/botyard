@@ -58,14 +58,21 @@ export function useBomQueries() {
 /**
  * A change of the draft. Whatever the answer, the draft is read again: a success raises its version and can change
  * every total, and most refusals mean someone else changed it.
+ *
+ * `inline` is for edits in a table, where the next one can start before the last is saved: they run one at a time, each
+ * done only when the draft is read again, so the next sends the version the last one made.
  */
-export function useBomMutation<V, R>(run: (api: PartNumbersClient, path: { org: string; proj: string }, input: V) => Promise<R>) {
+export function useBomMutation<V, R>(run: (api: PartNumbersClient, path: { org: string; proj: string }, input: V) => Promise<R>, { inline = false } = {}) {
   const api = usePartNumbers();
   const project = useProject();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: V) => run(api, { org: project.orgKey, proj: project.key }, input),
-    onSettled: () => void client.invalidateQueries({ queryKey: bomKey(project) }),
+    scope: inline ? { id: `bom ${project.id}` } : undefined,
+    onSettled: () => {
+      const reloaded = client.invalidateQueries({ queryKey: bomKey(project) });
+      return inline ? reloaded : undefined;
+    },
   });
 }
 

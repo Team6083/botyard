@@ -1,16 +1,15 @@
-import { Button, HStack, Input, Stack, Text } from '@chakra-ui/react';
+import { Button, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState, SignInButton, TitleBar } from '@team6083/ui';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuFolderKanban, LuPlus, LuSearch } from 'react-icons/lu';
-import { useNavigate } from 'react-router';
+import { LuFolderKanban, LuPlus } from 'react-icons/lu';
 import { usePartNumbers } from '../../api/part-numbers/client';
 import { useSession } from '../../auth/useSession';
 import { PageError, PageSkeleton } from '../../components/PageStates';
 import { RouteAnchor } from '../../components/RouteLinks';
-import { FormField } from '../../components/ui/field';
 import { OrgDialog } from './OrgDialog';
+import { PartNumberSearch } from './PartNumberSearch';
 import { orgPath } from './paths';
 import { ProjectTable } from './ProjectTable';
 import { orgsQuery, projectsQuery } from './queries';
@@ -41,31 +40,6 @@ export function HomePage() {
       )}
       <OrgDialog open={creating} onClose={() => setCreating(false)} />
     </Stack>
-  );
-}
-
-/** Opens an item by its full part number. */
-function PartNumberSearch() {
-  const { t } = useTranslation('projects');
-  const navigate = useNavigate();
-  const [value, setValue] = useState('');
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const partNumber = value.trim();
-    if (partNumber) void navigate(`/pn/${encodeURIComponent(partNumber)}`);
-  };
-  return (
-    <form onSubmit={submit} role="search">
-      <HStack align="end" maxW="lg">
-        <FormField label={t('search.label')} flex="1">
-          <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('search.placeholder')} autoComplete="off" spellCheck={false} />
-        </FormField>
-        <Button type="submit" variant="outline">
-          <LuSearch />
-          {t('search.submit')}
-        </Button>
-      </HStack>
-    </form>
   );
 }
 

@@ -1,13 +1,15 @@
-import { Badge, Box, Button, Grid, HStack, Icon, Stack, Text } from '@chakra-ui/react';
-import { useQuery } from '@tanstack/react-query';
-import { DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
+import { Badge, Box, Button, Grid, Icon, Stack, Text } from '@chakra-ui/react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTree, LuPencil, LuPlus, LuTrash2, LuTriangleAlert } from 'react-icons/lu';
+import { LuListTree, LuPlus, LuTrash2, LuTriangleAlert } from 'react-icons/lu';
 import { Link, useSearchParams } from 'react-router';
 import { body, ifMatch, usePartNumbers, type BomLine, type Item } from '../../api/part-numbers/client';
 import { CopyText } from '../../components/CopyText';
 import { pageState } from '../../components/PageStates';
+import { EditableCell } from '../../components/ui/editable-cell';
+import { wholeNumber } from '../../components/ui/form';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { itemPath } from '../parts/paths';
 import { itemsQuery } from '../parts/queries';
@@ -15,10 +17,11 @@ import { treeRows } from '../parts/tree';
 import { useCan, useProject } from '../projects/useProject';
 import { AddLineDialog } from './AddLineDialog';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
-import { EditLineDialog } from './EditLineDialog';
 import { ChildName, makerText, useChildName } from './LineChild';
 import { assemblyBomPath } from './paths';
 import { useBomMutation, useBomQueries } from './queries';
+
+const quantityText = wholeNumber(1, 9999);
 
 /** What each assembly uses: the assemblies on the left, the lines of the chosen one on the right. */
 export function LinesPage() {
@@ -77,13 +80,19 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
   const project = useProject();
   const canEdit = useCan('bom:edit');
   const childName = useChildName();
-  const query = useQuery(useBomQueries().lines);
+  const queries = useBomQueries();
+  const query = useQuery(queries.lines);
   const [adding, setAdding] = useState(false);
-  const editing = useDialogTarget<BomLine>();
   const deleting = useDialogTarget<BomLine>();
   const remove = useBomMutation((api, path, line: BomLine) =>
     body(api.DELETE('/projects/{org}/{proj}/bom/lines/{lineId}', { params: { path: { ...path, lineId: line.id }, header: ifMatch(line.version) } })),
   );
+  const client = useQueryClient();
+  const save = useBomMutation(async (api, path, { id, patch }: { id: string; patch: { quantity?: number; note?: string } }) => {
+    const line = client.getQueryData(queries.lines.queryKey)?.find((l) => l.id === id);
+    if (!line) throw new ApiError(404, 'not_found', '', {});
+    return body(api.PATCH('/projects/{org}/{proj}/bom/lines/{lineId}', { params: { path: { ...path, lineId: id }, header: ifMatch(line.version) }, body: patch }));
+  }, { inline: true });
   const own = lines.filter((l) => l.parentItemId === assembly.id);
   const load = async (id: string) => (await query.refetch({ throwOnError: true })).data?.find((l) => l.id === id);
   const active = assembly.status === 'active';
@@ -110,20 +119,49 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
       header: t('numberOrModel'),
       cell: (l) => (l.child.partNumber ? <CopyText value={l.child.partNumber} label={t('parts:partNumber')} /> : makerText(l.child)),
     },
-    { key: 'quantity', header: t('quantity'), numeric: true, width: '6rem', cell: (l) => l.quantity.toLocaleString() },
-    { key: 'note', header: t('note'), cell: (l) => l.note && <Text whiteSpace="pre-wrap">{l.note}</Text> },
+    {
+      key: 'quantity',
+      header: t('quantity'),
+      numeric: true,
+      cell: (l) => {
+        if (!canEdit) return l.quantity.toLocaleString();
+        return (
+          <EditableCell
+            numeric
+            value={String(l.quantity)}
+            display={l.quantity.toLocaleString()}
+            label={t('quantityOf', { name: childName(l.childKind, l.child) })}
+            validate={(v) => (quantityText.safeParse(v).success ? undefined : t('quantityInvalid'))}
+            onSave={(v) => save.mutateAsync({ id: l.id, patch: { quantity: Number(v) } })}
+          />
+        );
+      },
+    },
+    {
+      key: 'note',
+      header: t('note'),
+      cell: (l) => {
+        if (!canEdit) return l.note && <Text whiteSpace="pre-wrap">{l.note}</Text>;
+        return (
+          <EditableCell
+            multiline
+            value={l.note}
+            maxLength={500}
+            label={t('noteOf', { name: childName(l.childKind, l.child) })}
+            onSave={(note) => save.mutateAsync({ id: l.id, patch: { note } })}
+          />
+        );
+      },
+    },
   ];
 
   return (
     <Stack gap="3">
       <TitleBar
         title={assembly.name}
-        after={
-          <HStack>
-            <CopyText value={assembly.partNumber} label={t('parts:partNumber')} />
-            {!active && <Badge colorPalette="red">{t('status.obsolete')}</Badge>}
-          </HStack>
-        }
+        after={!active && <Badge colorPalette="red">{t('status.obsolete')}</Badge>}
+        // Below the title, not beside it: the smaller monospaced text never lines up there, and long names push it down.
+        description={<Box as="span" display="block" mt="-2"><CopyText value={assembly.partNumber} label={t('parts:partNumber')} /></Box>}
         end={canEdit && active && (
           <Button size="sm" onClick={() => setAdding(true)}>
             <LuPlus />
@@ -139,12 +177,10 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
         emptyCell="—"
         empty={<EmptyState icon={<LuListTree />} title={t('noLines')} description={canEdit && active ? t('noLinesHelp') : undefined} />}
         rowActions={canEdit ? (l) => [
-          { value: 'edit', label: t('common:actions.edit'), icon: <LuPencil />, onSelect: () => editing.show(l) },
           { value: 'delete', label: t('common:actions.delete'), icon: <LuTrash2 />, danger: true, onSelect: () => deleting.show(l) },
         ] : undefined}
       />
       <AddLineDialog open={adding} onClose={() => setAdding(false)} assembly={assembly} items={items} lines={own} />
-      {editing.target && <EditLineDialog open={editing.open} onClose={editing.close} line={editing.target} load={() => load(editing.target!.id)} />}
       {deleting.target && (
         <ConfirmDelete
           open={deleting.open}

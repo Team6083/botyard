@@ -6,7 +6,7 @@ export function ItemBadges({ item }: { item: Item }) {
   const { t } = useTranslation('parts');
   return (
     <>
-      <Badge variant="outline">{t(`type.${item.type}`)}</Badge>
+      <Badge variant="outline">{t(`typeTag.${item.type}`)}</Badge>
       {item.status === 'obsolete' && <Badge colorPalette="red">{t('obsolete')}</Badge>}
     </>
   );

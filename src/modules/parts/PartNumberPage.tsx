@@ -3,10 +3,10 @@ import { Navigate, useParams } from 'react-router';
 import { hasCode } from '../../api/errors';
 import { body, usePartNumbers } from '../../api/part-numbers/client';
 import { PageError, PageSkeleton } from '../../components/PageStates';
-import { NotFoundPage } from '../../pages/NotFoundPage';
+import { PartNumberMatches } from './PartNumberMatches';
 import { itemPath } from './paths';
 
-/** Finds the item of a full part number and opens it. An old prefix still works; the item page then says so. */
+/** Opens the item of a full part number. An old prefix still works; the item page then says so. */
 export function PartNumberPage() {
   const { partNumber = '' } = useParams();
   const api = usePartNumbers();
@@ -18,7 +18,7 @@ export function PartNumberPage() {
   });
   if (query.isPending) return <PageSkeleton />;
   // 400: characters no part number has.
-  if (hasCode(query.error, 'invalid_request')) return <NotFoundPage />;
+  if (hasCode(query.error, 'not_found') || hasCode(query.error, 'invalid_request')) return <PartNumberMatches text={partNumber} />;
   if (query.isError) return <PageError error={query.error} onRetry={() => void query.refetch()} />;
   const [orgKey = '', key = ''] = query.data.projectKey.split('/');
   return <Navigate replace to={itemPath({ orgKey, key }, query.data)} state={query.data.matchedAlias ? { alias: partNumber } : null} />;

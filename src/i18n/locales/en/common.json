@@ -82,5 +82,7 @@
   "added": "Added",
   "saved": "Saved",
   "deleted": "Deleted",
-  "goneMeanwhile": "Someone else has deleted this."
+  "goneMeanwhile": "Someone else has deleted this.",
+  "changedMeanwhile": "Someone else just changed this. The latest is shown now; check it and change it again if needed.",
+  "notSaved": "Not saved: “{{value}}”"
 }

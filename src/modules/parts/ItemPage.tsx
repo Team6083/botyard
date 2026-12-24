@@ -14,6 +14,7 @@ import { useCan, useProject } from '../projects/useProject';
 import { CreateItemDialog } from './CreateItemDialog';
 import { ItemBadges } from './ItemBadges';
 import { EditItemDialog, MoveItemDialog, ObsoleteDialog } from './ItemDialogs';
+import { RevisionCell } from './RevisionCell';
 import { hasMaterial, hasSourceAndRevision, revisionText } from './itemForm';
 import { itemPath, partsPath } from './paths';
 import { itemsQuery } from './queries';
@@ -52,6 +53,7 @@ function ItemDetails({ item, items }: { item: Item; items: Item[] }) {
         start={<RouteButton to={partsPath(project)} variant="ghost" size="sm" px="2" aria-label={t('back')}><LuArrowLeft /></RouteButton>}
         title={item.name}
         after={<ItemBadges item={item} />}
+        description={item.description ? <Text as="span" whiteSpace="pre-wrap" overflowWrap="anywhere">{item.description}</Text> : undefined}
         end={
           <HStack>
             {canEdit && (
@@ -105,12 +107,23 @@ function ItemDetails({ item, items }: { item: Item; items: Item[] }) {
           )}
         />
       )}
-      {item.type === 'multibody' && <Related title={t('madeFromThis')} items={items.filter((i) => i.sourceId === item.id)} />}
+      {item.type === 'multibody' && (
+        <Related
+          title={t('madeFromThis')}
+          items={items.filter((i) => i.sourceId === item.id)}
+          action={canEdit && active && (
+            <Button size="sm" onClick={() => setDialog('create')}>
+              <LuPlus />
+              {t('addMade')}
+            </Button>
+          )}
+        />
+      )}
 
       <EditItemDialog open={dialog === 'edit'} onClose={close} item={item} items={items} />
       <MoveItemDialog open={dialog === 'move'} onClose={close} item={item} items={items} />
       <ObsoleteDialog open={dialog === 'obsolete'} onClose={close} item={item} />
-      <CreateItemDialog open={dialog === 'create'} onClose={close} items={items} parent={item} />
+      <CreateItemDialog open={dialog === 'create'} onClose={close} items={items} {...(item.type === 'multibody' ? { source: item } : { parent: item })} />
     </Stack>
   );
 }
@@ -131,7 +144,6 @@ function useFacts(item: Item, items: readonly Item[], parent: Item | undefined):
     facts.push({ label: t('revision'), value: item.revision ? revisionText(item.revision) : none });
     facts.push({ label: t('source'), value: link(items.find((i) => i.id === item.sourceId)) });
   }
-  if (item.description) facts.push({ label: t('description'), value: <Text whiteSpace="pre-wrap">{item.description}</Text> });
   // Left out for anonymous visitors.
   facts.push({ label: t('createdAt'), value: item.createdBy ? t('createdBy', { date: day(item.createdAt), name: item.createdBy.name }) : day(item.createdAt) });
   return facts;
@@ -156,7 +168,7 @@ function Related({ title, items, action }: { title: string; items: Item[]; actio
     },
     { key: 'partNumber', header: t('partNumber'), cell: (i) => <CopyText value={i.partNumber} label={t('partNumber')} /> },
     { key: 'material', header: t('material'), priority: 'secondary', cell: (i) => i.material?.name },
-    { key: 'revision', header: t('revision'), priority: 'secondary', cell: (i) => i.revision && revisionText(i.revision) },
+    { key: 'revision', header: t('revision'), priority: 'secondary', cell: (i) => i.type === 'part' && <RevisionCell item={i} /> },
   ];
   return (
     <Stack gap="3" as="section">

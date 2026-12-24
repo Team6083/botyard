@@ -1,20 +1,22 @@
 import { Button, HStack, IconButton, Stack, Switch } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { DataTable, EmptyState, FilterBar, type DataColumn } from '@team6083/ui';
+import { DataTable, EmptyState, FilterBar, toaster, type DataColumn } from '@team6083/ui';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown, LuChevronRight, LuPackage, LuPlus } from 'react-icons/lu';
+import { LuChevronDown, LuChevronRight, LuFolder, LuPackage, LuPlus } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
-import { usePartNumbers } from '../../api/part-numbers/client';
+import { usePartNumbers, type Item } from '../../api/part-numbers/client';
 import { CopyText } from '../../components/CopyText';
 import { PageError, PageSkeleton } from '../../components/PageStates';
 import { RouteAnchor } from '../../components/RouteLinks';
 import { useCan, useProject } from '../projects/useProject';
 import { CreateItemDialog } from './CreateItemDialog';
 import { ItemBadges } from './ItemBadges';
+import { hasMaterial } from './itemForm';
+import { MaterialBar } from './MaterialBar';
 import { itemPath } from './paths';
 import { itemsQuery } from './queries';
-import { revisionText } from './itemForm';
+import { RevisionCell } from './RevisionCell';
 import { matchesText, treeRows, type TreeRow } from './tree';
 
 /** The project's whole item tree. */
@@ -28,6 +30,7 @@ export function PartsPage() {
   const [showObsolete, setShowObsolete] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<readonly string[]>([]);
   const items = query.data;
   const rows = useMemo(
     () =>
@@ -41,6 +44,18 @@ export function PartsPage() {
   );
   if (!items) return query.isPending ? <PageSkeleton /> : <PageError error={query.error} onRetry={() => void query.refetch()} />;
 
+  const canPick = (item: Item) => hasMaterial(item.type) && item.status === 'active';
+  // Picks stay through a search, so that parts found one after another can be changed together.
+  const picked = items.filter((i) => selected.includes(i.id) && canPick(i));
+
+  const copyFolder = async (path: string) => {
+    try {
+      await navigator.clipboard.writeText(path);
+      toaster.success({ title: t('common:copied', { what: t('folder') }), description: path });
+    } catch {
+      toaster.error({ title: t('common:copyFailed') });
+    }
+  };
   const toggle = (id: string) =>
     setCollapsed((old) => {
       const next = new Set(old);
@@ -76,9 +91,8 @@ export function PartsPage() {
       ),
     },
     { key: 'partNumber', header: t('partNumber'), cell: ({ item }) => <CopyText value={item.partNumber} label={t('partNumber')} /> },
-    { key: 'folder', header: t('folder'), cell: ({ item }) => item.folderPath && <CopyText value={item.folderPath} label={t('folder')} /> },
     { key: 'material', header: t('material'), priority: 'secondary', cell: ({ item }) => item.material?.name },
-    { key: 'revision', header: t('revision'), priority: 'secondary', cell: ({ item }) => item.revision && revisionText(item.revision) },
+    { key: 'revision', header: t('revision'), priority: 'secondary', cell: ({ item }) => item.type === 'part' && <RevisionCell item={item} /> },
   ];
 
   return (
@@ -105,12 +119,16 @@ export function PartsPage() {
         rows={rows}
         columns={columns}
         getRowId={(r) => r.item.id}
+        selection={canEdit ? { selected: picked.map((i) => i.id), onChange: setSelected, canSelect: ({ item }) => canPick(item) } : undefined}
         emptyCell="—"
         empty={<EmptyState icon={<LuPackage />} title={t('common:noMatches')} />}
+        // The tree shows where an item is; its path is only for finding the files, so it is not a column.
+        rowActions={({ item }) => (item.folderPath ? [{ value: 'folder', label: t('copyFolder'), icon: <LuFolder />, onSelect: () => void copyFolder(item.folderPath) }] : [])}
         onRowClick={({ item }, e) => {
           if (!e.metaKey && !e.ctrlKey) void navigate(itemPath(project, item));
         }}
       />
+      <MaterialBar picked={picked} onClear={() => setSelected([])} onDone={(ids) => setSelected((old) => old.filter((id) => !ids.includes(id)))} />
       <CreateItemDialog open={creating} onClose={() => setCreating(false)} items={items} />
     </Stack>
   );

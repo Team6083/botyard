@@ -23,12 +23,12 @@ export function ChildName({ kind, child, to, extra }: { kind: BomChildKind; chil
   return (
     <HStack wrap="wrap">
       {to ? <RouteAnchor to={to}>{name}</RouteAnchor> : <Text>{name}</Text>}
-      <Badge variant="outline">{kind === 'item' && child.type ? t(`parts:type.${child.type}`) : t(`kind.${kind}`)}</Badge>
+      <Badge variant="outline">{kind !== 'item' ? t(`kindTag.${kind}`) : t(child.type ? `parts:typeTag.${child.type}` : 'kind.item')}</Badge>
       {child.status && child.status !== 'active' && <Badge colorPalette={child.status === 'inactive' ? 'orange' : 'red'}>{t(`status.${child.status}`)}</Badge>}
       {extra}
     </HStack>
   );
 }
 
-/** Brand and model on one line. */
-export const makerText = (p: { brand?: string; model?: string }) => [p.brand, p.model].filter(Boolean).join(' ');
+/** Brand and model on one line: "AndyMark / am-0255". */
+export const makerText = (p: { brand?: string; model?: string }) => [p.brand, p.model].filter(Boolean).join(' / ');

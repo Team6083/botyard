@@ -31,7 +31,7 @@ export function ProjectLayout({ tabs }: { tabs: ProjectTab[] }) {
           title={project.name}
           after={
             <>
-              <Badge variant="outline" fontFamily="mono">{project.prefix}</Badge>
+              <Badge variant="outline">{project.prefix}</Badge>
               <VisibilityBadge visibility={project.visibility} />
             </>
           }

@@ -15,8 +15,13 @@
   "source": "來源多實體零件",
   "sourceHelp": "這個零件是從哪個多實體零件產生的。",
   "noSource": "無",
-  "noSources": "這個組合件底下沒有多實體零件。",
-  "type": { "label": "類型", "assembly": "組合件", "part": "零件", "multibody": "多實體零件" },
+  "noSources": "這個組合件底下沒有使用中的多實體零件。",
+  "type": {
+    "label": "類型",
+    "assembly": "組合件",
+    "part": "零件",
+    "multibody": "多實體零件"
+  },
   "obsolete": "已作廢",
   "search": "用名稱或編號搜尋",
   "showObsolete": "顯示已作廢的項目",
@@ -51,5 +56,29 @@
   "madeFromThis": "由它產生的零件",
   "nothingHere": "這裡還沒有東西",
   "createdAt": "建立",
-  "createdBy": "{{date}}，{{name}}"
+  "createdBy": "{{date}}，{{name}}",
+  "revisionOf": "{{name}} 的版次",
+  "typeTag": {
+    "assembly": "組合件",
+    "part": "零件",
+    "multibody": "多實體"
+  },
+  "addMade": "新增零件",
+  "addMadeTitle": "新增由 {{name}} 產生的零件",
+  "addMadeHelp": "會建立在 {{parent}} 底下，和 {{source}} 同一層。",
+  "obsoleteSource": "{{name}}（已作廢）",
+  "project": "專案",
+  "searchTitle": "用零件編號查詢",
+  "searchNone": "找不到含有「{{text}}」的編號",
+  "searchNoneHelp": "請檢查編號，或只輸入其中一部分。你沒有權限看的專案不會列出。",
+  "searchSignIn": "登入後也可以只用部分編號搜尋。",
+  "searchPartial": "沒有編號剛好是「{{text}}」，以下是含有這段文字的編號。",
+  "searchMore": "共 {{count}} 筆，只顯示前 {{shown}} 筆。請多輸入一些編號。",
+  "searchResults": "符合的項目",
+  "setMaterial": "設定材料",
+  "clearMaterial": "清除材料",
+  "apply": "套用",
+  "materialSet": "已設定 {{count}} 個零件的材料",
+  "materialNotSet": "有 {{count}} 個零件沒有改到。它們還是選取狀態，可以再試一次。",
+  "copyFolder": "複製資料夾路徑"
 }

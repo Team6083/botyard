@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Item, Scope } from '../../api/part-numbers/client';
 import i18n from '../../i18n';
-import { apiError, renderApp, type Handlers } from '../../test/renderApp';
+import { type Answer, apiError, renderApp, type Handlers } from '../../test/renderApp';
 
 vi.mock('../../auth/useSession', async (original) => ({
   ...(await original<typeof import('../../auth/useSession')>()),
@@ -50,10 +50,81 @@ describe('item tree', () => {
   });
 });
 
+describe('one material for many parts', () => {
+  it('sends each part its version, and keeps the ones that failed selected', async () => {
+    items.push(make('frame', 'drive', 'multibody', 'M-0103', 'Frame', { version: 5, material: { id: 'al', name: 'Aluminium' } }), make('rail', 'drive', 'part', 'P-0104', 'Rail', { version: 2 }));
+    const sent: unknown[] = [];
+    const patch = (id: string, fail?: Answer) => async (r: Request): Promise<Answer> => {
+      sent.push([id, r.headers.get('If-Match'), await r.json()]);
+      if (fail) return fail;
+      items = items.map((i) => (i.id === id ? { ...i, version: i.version + 1, material: { id: 'al', name: 'Aluminium' } } : i));
+      return [200, items.find((i) => i.id === id)];
+    };
+    renderApp('/projects/ab/26/parts', handlers({
+      'GET /materials': () => [200, { items: [{ id: 'al', name: 'Aluminium', status: 'active', sortOrder: 1, version: 1 }] }],
+      'PATCH /items/plate': patch('plate'),
+      'PATCH /items/rail': patch('rail', apiError(412, 'version_conflict')),
+    }));
+    await screen.findAllByRole('link', { name: 'Side plate' });
+    const boxes = screen.getAllByRole('checkbox').filter((b) => b.closest('table'));
+    // All of them, the two parts and the multibody part; assemblies have no material.
+    expect(boxes).toHaveLength(4);
+    fireEvent.click(boxes[0]!);
+    const select = await screen.findByRole('combobox', { name: t('setMaterial') });
+    await within(select).findByRole('option', { name: 'Aluminium' });
+    fireEvent.change(select, { target: { value: 'al' } });
+    fireEvent.click(screen.getByRole('button', { name: t('apply') }));
+    expect(await screen.findByText(i18n.t('parts:materialNotSet', { count: 1 }))).toBeTruthy();
+    // The multibody part has that material already.
+    expect(sent).toHaveLength(2);
+    expect(sent).toEqual(expect.arrayContaining([['plate', '"7"', { materialId: 'al' }], ['rail', '"2"', { materialId: 'al' }]]));
+    const checked = screen.getAllByRole('checkbox').filter((b) => b.closest('tbody') && (b as HTMLInputElement).checked);
+    expect(checked.map((b) => b.closest('tr')?.textContent)).toEqual([expect.stringContaining('Rail')]);
+  });
+
+  it('offers no selection to a viewer', async () => {
+    scopes = ['numbering:view'];
+    renderApp('/projects/ab/26/parts', handlers());
+    await screen.findAllByRole('link', { name: 'Side plate' });
+    expect(screen.queryAllByRole('checkbox').filter((b) => b.closest('table'))).toHaveLength(0);
+  });
+});
+
 describe('part number lookup', () => {
   it('opens the item and says when the number is an old one', async () => {
     renderApp('/pn/zz-1-P-0101', handlers({ 'GET /part-numbers/zz-1-P-0101': () => [200, { ...items[3], matchedAlias: true }] }));
     expect(await screen.findByText(t('oldNumber', { old: 'zz-1-P-0101', now: 'ab-26-P-0101' }))).toBeTruthy();
+  });
+});
+
+describe('part of a part number', () => {
+  const project = (key: string) => ({ id: key, orgKey: 'ab', orgName: 'Alpha', key, name: `Robot ${key}`, prefix: `ab-${key}`, visibility: 'private', myScopes: scopes });
+  const search = (more: Handlers = {}) => handlers({
+    'GET /projects': () => [200, { items: [project('26'), project('27')], nextCursor: null }],
+    'GET /projects/ab/27/items': () => [200, { items: [make('other', null, 'part', 'P-0101', 'Other plate', { projectKey: 'ab/27', partNumber: 'ab-27-P-0101' })] }],
+    'GET /part-numbers/p-01': () => apiError(404, 'not_found'),
+    'GET /part-numbers/zz': () => apiError(404, 'not_found'),
+    ...more,
+  });
+
+  it('lists what contains it in every visible project, and lets the user correct it', async () => {
+    renderApp('/pn/p-01', search());
+    const link = await screen.findByRole('link', { name: 'Other plate' });
+    expect(link.getAttribute('href')).toBe('/projects/ab/27/parts/P-0101');
+    expect(screen.getByRole('link', { name: 'Side plate' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Drivetrain' })).toBeNull();
+    const field = screen.getByRole('textbox') as HTMLInputElement;
+    expect(field.value).toBe('p-01');
+    fireEvent.change(field, { target: { value: 'zz' } });
+    fireEvent.submit(field.form!);
+    expect(await screen.findByText(t('searchNone', { text: 'zz' }))).toBeTruthy();
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('zz');
+  });
+
+  it('still lists the rest when one project cannot be read', async () => {
+    renderApp('/pn/p-01', search({ 'GET /projects/ab/27/items': () => apiError(403, 'forbidden') }));
+    expect(await screen.findByRole('link', { name: 'Side plate' })).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
   });
 });
 
@@ -89,6 +160,49 @@ describe('item page', () => {
     fireEvent.click(dialog.getByRole('button', { name: i18n.t('actions.save') }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent).toEqual([{ match: '"7"', body: { name: 'Mine' } }, { match: '"8"', body: { name: 'Mine again' } }]);
+  });
+
+  it('adds parts made from a multibody part, one after another', async () => {
+    items.push(make('frame', 'drive', 'multibody', 'M-0103', 'Frame'));
+    const sent: unknown[] = [];
+    renderApp('/projects/ab/26/parts/M-0103', handlers({
+      'POST /projects/ab/26/items': async (r) => {
+        const input = (await r.json()) as Partial<Item>;
+        sent.push(input);
+        const made = make(`new${sent.length}`, 'drive', 'part', `P-010${3 + sent.length}`, input.name!, { sourceId: 'frame' });
+        items = [...items, made];
+        return [201, made];
+      },
+    }));
+    for (const name of ['Left rail', 'Right rail']) {
+      fireEvent.click(await screen.findByRole('button', { name: t('addMade') }));
+      const box = await screen.findByRole('dialog');
+      const dialog = within(box);
+      expect(dialog.queryByLabelText(new RegExp(`^${t('type.label')}`))).toBeNull();
+      const input = dialog.getByLabelText(new RegExp(`^${t('name')}`)) as HTMLInputElement;
+      expect(input.value).toBe('');
+      fireEvent.change(input, { target: { value: name } });
+      fireEvent.click(dialog.getByRole('button', { name: t('createSubmit') }));
+      expect(await screen.findByRole('link', { name })).toBeTruthy();
+      await waitFor(() => expect(box.getAttribute('data-state')).toBe('closed'));
+    }
+    expect(sent).toEqual(['Left rail', 'Right rail'].map((name) => ({ type: 'part', parentId: 'drive', name, description: '', sourceId: 'frame' })));
+  });
+
+  it('offers no obsolete source, except the one the part already has', async () => {
+    items.push(make('used', 'drive', 'multibody', 'M-0103', 'Frame'));
+    items.push(make('gone', 'drive', 'multibody', 'M-0104', 'Old frame', { status: 'obsolete' }));
+    items.push(make('rail', 'drive', 'part', 'P-0105', 'Rail', { sourceId: 'gone' }));
+    const choices = async (code: string) => {
+      renderApp(`/projects/ab/26/parts/${code}`, handlers());
+      fireEvent.click(await screen.findByRole('button', { name: t('editShort') }));
+      const select = within(await screen.findByRole('dialog')).getByLabelText(t('source')) as HTMLSelectElement;
+      const labels = [...select.options].map((o) => o.text);
+      cleanup();
+      return labels;
+    };
+    expect(await choices('P-0101')).toEqual([t('noSource'), 'ab-26-M-0103 Frame']);
+    expect(await choices('P-0105')).toEqual([t('noSource'), 'ab-26-M-0103 Frame', t('obsoleteSource', { name: 'ab-26-M-0104 Old frame' })]);
   });
 
   it('puts a field error of the server on its field', async () => {

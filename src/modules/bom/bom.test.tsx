@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BomLine, Item, Scope } from '../../api/part-numbers/client';
 import type { CurrentSession } from '../../auth/useSession';
@@ -150,21 +150,80 @@ describe('spare rules', () => {
   });
 });
 
-describe('line conflicts', () => {
-  it('closes the editor when the line was deleted meanwhile', async () => {
-    let lines = [line];
-    renderApp(`${BOM}?assembly=A-0100`, handlers({
-      [`GET ${BOM}/lines`]: () => [200, { items: lines }],
-      [`PATCH ${BOM}/lines/l1`]: () => {
-        lines = [];
-        return apiError(412, 'version_conflict');
+describe('editing in the table', () => {
+  /** Types over the value shown under `label` and presses Enter. */
+  const edit = async (label: string, value: string) => {
+    const table = within(await screen.findByRole('table', { name: /Side plate|Drivetrain|Parts and assemblies/ }));
+    const preview = await table.findByRole('button', { name: new RegExp(`^${label}: `) });
+    fireEvent.click(preview);
+    const input = await table.findByRole('textbox', { name: label });
+    fireEvent.change(input, { target: { value } });
+    // The field takes in what was typed before the next key.
+    await act(async () => undefined);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    return table;
+  };
+  const quantity = t('quantityOf', { name: 'Side plate' });
+  let now: BomLine;
+  let sent: unknown[];
+  const editable = (answer: (patch: Partial<BomLine>) => Answer) =>
+    handlers({
+      [`GET ${BOM}/lines`]: () => [200, { items: [now] }],
+      [`PATCH ${BOM}/lines/l1`]: async (r) => {
+        const patch = (await r.json()) as Partial<BomLine>;
+        sent.push([r.headers.get('If-Match'), patch]);
+        return answer(patch);
+      },
+    });
+  const accept = (patch: Partial<BomLine>): Answer => {
+    now = { ...now, ...patch, version: now.version + 1 };
+    return [200, now];
+  };
+  beforeEach(() => {
+    now = line;
+    sent = [];
+  });
+
+  it('saves only the changed field, and the next edit sends the new version', async () => {
+    renderApp(`${BOM}?assembly=A-0100`, editable(accept));
+    await edit(quantity, '9');
+    const table = await edit(t('noteOf', { name: 'Side plate' }), 'Left and right');
+    expect(await table.findByRole('button', { name: /: Left and right$/ })).toBeTruthy();
+    expect(sent).toEqual([['"3"', { quantity: 9 }], ['"4"', { note: 'Left and right' }]]);
+  });
+  it('refuses a wrong quantity without sending it', async () => {
+    renderApp(`${BOM}?assembly=A-0100`, editable(accept));
+    const table = await edit(quantity, '0');
+    expect(await screen.findByText(t('quantityInvalid'))).toBeTruthy();
+    expect(table.getByRole('button', { name: `${quantity}: 2` })).toBeTruthy();
+    expect(sent).toEqual([]);
+  });
+  it('shows the latest after a conflict and says what was not saved', async () => {
+    renderApp(`${BOM}?assembly=A-0100`, editable(() => {
+      now = { ...line, quantity: 5, version: 4 };
+      return apiError(412, 'version_conflict');
+    }));
+    const table = await edit(quantity, '9');
+    expect(await table.findByRole('button', { name: `${quantity}: 5` })).toBeTruthy();
+    expect(await screen.findByText(i18n.t('changedMeanwhile'))).toBeTruthy();
+    expect(screen.getByText(i18n.t('notSaved', { value: '9' }))).toBeTruthy();
+  });
+  it('sets spares by hand, keeping a material set before', async () => {
+    renderApp(`${BOM}/totals`, handlers({
+      [`GET ${BOM}/overrides`]: () => [200, { items: [{ targetKind: 'item', targetId: 'plate', materialId: 'al', spares: null, version: 6 }] }],
+      [`PUT ${BOM}/overrides/item/plate`]: async (r) => {
+        sent.push([r.headers.get('If-Match'), await r.json()]);
+        return [200, {}];
       },
     }));
-    const dialog = await openMenu(i18n.t('actions.edit'));
-    fireEvent.change(dialog.getByLabelText(new RegExp(`^${t('quantity')}`)), { target: { value: '9' } });
-    fireEvent.click(dialog.getByRole('button', { name: i18n.t('actions.save') }));
-    fireEvent.click(await dialog.findByRole('button', { name: i18n.t('actions.loadLatest') }));
-    expect(await screen.findByText(i18n.t('goneMeanwhile'))).toBeTruthy();
+    await edit(t('sparesOf', { name: 'Side plate' }), '4');
+    await waitFor(() => expect(sent).toEqual([['"6"', { materialId: 'al', spares: 4 }]]));
+  });
+  it('offers no editing to a viewer', async () => {
+    scopes = ['numbering:view', 'bom:view'];
+    renderApp(`${BOM}?assembly=A-0100`, handlers());
+    const table = within(await screen.findByRole('table'));
+    expect(table.queryByRole('button', { name: new RegExp(quantity) })).toBeNull();
   });
 });
 

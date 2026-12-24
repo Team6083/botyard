@@ -22,6 +22,16 @@ test('an editor creates, edits and moves items', async ({ page, request, context
   // Items made from an assembly's page go into it.
   const frame = unique('Frame');
   await create(page, 'Multibody part', frame);
+  // Its parts are added from its own page, which stays open for the next one.
+  const rail = unique('Rail');
+  await page.getByRole('button', { name: 'Add part' }).click();
+  await dialog(page).getByRole('textbox', { name: 'Name' }).fill(rail);
+  await page.screenshot({ path: 'e2e/screenshots/add-made-part-desktop.png', animations: 'disabled' });
+  await dialog(page).getByRole('button', { name: 'Create' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: frame })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: rail })).toContainText(/ab-26-P-\d{4}/);
+  await page.screenshot({ path: 'e2e/screenshots/made-parts-desktop.png', animations: 'disabled' });
   await page.goto(armUrl);
   const plate = unique('Plate');
   await create(page, 'Part', plate);
@@ -76,6 +86,12 @@ test('a conflicting edit asks to load the latest and keeps the other change', as
   await dialog(page).getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: theirs })).toBeVisible();
   await expect(page.getByText('Added after reloading')).toBeVisible();
+  await api('PATCH', `/items/${item.id}`, { description: 'Sits between the bearing and the gear.\nCut to length after welding.' }, item.version + 2);
+  await page.reload();
+  await expect(page.getByText('Cut to length after welding.')).toBeVisible();
+  await page.screenshot({ path: 'e2e/screenshots/item-description-desktop.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.screenshot({ path: 'e2e/screenshots/item-description-phone.png', animations: 'disabled' });
 });
 
 test('an admin marks a part obsolete and restores it', async ({ page, request }) => {
@@ -98,4 +114,74 @@ test('an admin marks a part obsolete and restores it', async ({ page, request })
   await page.getByRole('menuitem', { name: 'Restore' }).click();
   await dialog(page).getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByText('Obsolete', { exact: true })).toHaveCount(0);
+});
+
+test('a revision is changed in the item list, and leaving the field does not open a row', async ({ page, request }) => {
+  await signIn(page, 'eva');
+  const api = await apiOf(page, request);
+  const name = unique('Pulley');
+  await api('POST', '/projects/ab/26/items', { type: 'part', name, parentId: (await topOf(page, request)).id });
+  await page.goto('/projects/ab/26/parts');
+  await page.getByRole('button', { name: `Revision of ${name}: ` }).press('Enter');
+  await expect(page.getByRole('textbox', { name: `Revision of ${name}` })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: `Revision of ${name}: ` })).toBeFocused();
+  await page.getByRole('button', { name: `Revision of ${name}: ` }).click();
+  await page.getByRole('textbox', { name: `Revision of ${name}` }).fill('7');
+  await page.getByRole('row').nth(1).getByRole('cell').nth(3).click();
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('R07');
+  await expect(page).toHaveURL(/\/parts$/);
+  await page.reload();
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('R07');
+});
+
+test('part of a part number lists what matches', async ({ page }) => {
+  await signIn(page, 'eva');
+  await page.goto('/');
+  await page.getByLabel('Find by part number').fill('demo-p-02');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'ab-demo-P-0201' })).toContainText('Gear 20T');
+  await page.screenshot({ path: 'e2e/screenshots/search-desktop.png', animations: 'disabled' });
+  await page.getByLabel('Find by part number').fill('no such number');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page.getByText('No part number contains “no such number”')).toBeVisible();
+  await page.screenshot({ path: 'e2e/screenshots/search-none-desktop.png', animations: 'disabled' });
+  await page.getByLabel('Find by part number').fill('ab-demo-P-0201');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page.getByRole('heading', { name: 'Gear 20T' })).toBeVisible();
+});
+
+test('several parts get one material at once', async ({ page, request }) => {
+  await signIn(page, 'eva');
+  const api = await apiOf(page, request);
+  const group = unique('Bracket');
+  const parentId = (await topOf(page, request)).id;
+  for (const side of ['left', 'right']) await api('POST', '/projects/ab/26/items', { type: 'part', name: `${group} ${side}`, parentId });
+  await page.goto('/projects/ab/26/parts');
+  await page.getByPlaceholder('Search by name or part number').fill(group);
+  const rows = page.getByRole('row').filter({ hasText: group });
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('checkbox', { name: 'Select all' }).check({ force: true });
+  await page.getByRole('combobox', { name: 'Set material' }).selectOption({ label: 'Aluminium 6061' });
+  await page.screenshot({ path: 'e2e/screenshots/set-material-desktop.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.screenshot({ path: 'e2e/screenshots/set-material-phone.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByText('Material set for 2 parts')).toBeVisible();
+  await expect(rows.filter({ hasText: 'Aluminium 6061' })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Apply' })).toHaveCount(0);
+  await page.reload();
+  await expect(rows.filter({ hasText: 'Aluminium 6061' })).toHaveCount(2);
+});
+
+test('the folder path is copied from the menu of a row', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await signIn(page, 'eva');
+  await page.goto('/projects/ab/demo/parts');
+  await page.getByRole('row').filter({ hasText: 'Gear 20T' }).getByRole('button', { name: /actions/i }).click();
+  await page.getByRole('menuitem', { name: 'Copy folder path' }).click();
+  await expect(page.getByText('ab-demo-A-0100/ab-demo-A-0200')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ab-demo-A-0100/ab-demo-A-0200');
+  await expect(page).toHaveURL(/\/parts$/);
 });

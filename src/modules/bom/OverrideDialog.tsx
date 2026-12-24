@@ -92,7 +92,7 @@ function OverrideForm({ target, current, onClose }: { target: OverrideTarget; cu
         });
       })}
     >
-      <Text color="fg.muted">{t('adjustHelp')}</Text>
+      <Text color="fg.muted">{t(target.kind === 'item' ? 'adjustHelp' : 'adjustHelpSpares')}</Text>
       {target.kind === 'item' && (
         <Controller
           control={form.control}

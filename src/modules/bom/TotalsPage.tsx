@@ -11,6 +11,7 @@ import { useCan } from '../projects/useProject';
 import { useChildName } from './LineChild';
 import { OverrideDialog, type OverrideTarget } from './OverrideDialog';
 import { useBomMutation, useBomQueries } from './queries';
+import { SparesCell } from './SparesCell';
 import { TotalsTables } from './TotalsTables';
 
 export function TotalsPage() {
@@ -19,6 +20,7 @@ export function TotalsPage() {
   const canEdit = useCan('bom:edit');
   const childName = useChildName();
   const totals = useQuery(queries.totals);
+  const overrides = useQuery(queries.overrides);
   const adjusting = useDialogTarget<OverrideTarget>();
   const refresh = useBomMutation((api, path) => body(api.POST('/projects/{org}/{proj}/bom/partbook-refresh', { params: { path } })));
   const wait = pageState(totals);
@@ -33,6 +35,10 @@ export function TotalsPage() {
       <TotalsTables
         totals={totals.data}
         linkItems
+        sparesCell={canEdit && overrides.data ? (r) => {
+          if ('itemId' in r) return r.type === 'part' ? <SparesCell target={{ kind: 'item', id: r.itemId, name: r.name }} spares={r.spares} /> : undefined;
+          return <SparesCell target={{ kind: r.kind, id: r.id, name: childName(r.kind, r) }} spares={r.spares} />;
+        } : undefined}
         itemActions={canEdit ? (r) => (r.type === 'part' ? adjust({ kind: 'item', id: r.itemId, name: r.name }) : []) : undefined}
         purchasedActions={canEdit ? (r) => adjust({ kind: r.kind, id: r.id, name: childName(r.kind, r) }) : undefined}
         purchasedEnd={canEdit && totals.data.purchased.some((p) => p.kind === 'partbook') && (

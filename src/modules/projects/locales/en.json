@@ -11,7 +11,7 @@
   },
   "search": {
     "label": "Find by part number",
-    "placeholder": "e.g. ab-26-P-0401",
+    "placeholder": "e.g. ab-26-P-0401 or P-04",
     "submit": "Find"
   },
   "signIn": {

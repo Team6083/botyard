@@ -1,8 +1,8 @@
 import { Alert, Button, List } from '@chakra-ui/react';
-import { ApiError, useApiErrorMessage } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fieldIssues, isVersionConflict, type FieldIssue } from '../api/errors';
+import { useErrorText } from './useErrorText';
 
 interface Props {
   error: unknown;
@@ -19,16 +19,11 @@ interface Props {
 
 /** An error the user has to see, in their language: never the server's English text. */
 export function ErrorAlert({ error, issues, onLoadLatest, loadingLatest, onRetry, children }: Props) {
-  const { t, i18n } = useTranslation();
-  const standard = useApiErrorMessage();
+  const { t } = useTranslation();
+  const errorText = useErrorText();
   if (!error) return null;
   const conflict = isVersionConflict(error);
-  const code = error instanceof ApiError ? `errors.${error.code}` : '';
-  const text = conflict
-    ? t(onLoadLatest ? 'errors.version_conflict' : 'errors.busy')
-    : code && i18n.exists(code)
-      ? t(code)
-      : standard(error instanceof ApiError ? new ApiError(error.status, error.code, '', {}) : error);
+  const text = conflict ? t(onLoadLatest ? 'errors.version_conflict' : 'errors.busy') : errorText(error);
   const listed = issues ?? fieldIssues(error);
   return (
     <Alert.Root status="error" role="alert">

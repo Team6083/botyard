@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@team6083/ui';
 import { isVersionConflict } from '../../api/errors';
 import { body, ifMatch, usePartNumbers, type Item, type ItemCreate, type ItemUpdate, type PartNumbersClient, type Project } from '../../api/part-numbers/client';
 import { useSession } from '../../auth/useSession';
@@ -33,9 +34,10 @@ export function useMaterials() {
 
 /**
  * A change of the project's items. A change can move folders and numbers of other items, and a version conflict means
- * the list is old, so both reload the project's data; the saved item is put in the list at once.
+ * the list is old, so both reload the project's data; the saved item is put in the list at once. `inline`: edits in a
+ * table run one at a time, each done only when the data is read again.
  */
-function useItemMutation<V>(run: (api: PartNumbersClient, input: V) => Promise<Item>) {
+function useItemMutation<V>(run: (api: PartNumbersClient, input: V, items: Item[]) => Promise<Item>, { inline = false } = {}) {
   const api = usePartNumbers();
   const project = useProject();
   const client = useQueryClient();
@@ -43,13 +45,15 @@ function useItemMutation<V>(run: (api: PartNumbersClient, input: V) => Promise<I
   // The project's key, so the BOM of a moved or renamed item reloads too.
   const reload = () => client.invalidateQueries({ queryKey: queryKey.slice(0, -1) });
   return useMutation({
-    mutationFn: (input: V) => run(api, input),
+    mutationFn: (input: V) => run(api, input, client.getQueryData(queryKey) ?? []),
+    scope: inline ? { id: `items ${project.id}` } : undefined,
+    onSettled: () => (inline ? reload() : undefined),
     onSuccess: (saved) => {
       client.setQueryData(queryKey, (items) => items && [...items.filter((i) => i.id !== saved.id), saved]);
-      void reload();
+      if (!inline) void reload();
     },
     onError: (error) => {
-      if (isVersionConflict(error)) void reload();
+      if (!inline && isVersionConflict(error)) void reload();
     },
   });
 }
@@ -63,6 +67,49 @@ export function useUpdateItem() {
   return useItemMutation((api, { item, patch }: { item: Item; patch: ItemUpdate }) =>
     body(api.PATCH('/items/{itemId}', { params: { path: { itemId: item.id }, header: ifMatch(item.version) }, body: patch })),
   );
+}
+
+/** Sets the revision from a table, with the version the item has when it is sent. */
+export function useSetRevision() {
+  return useItemMutation(async (api, { id, revision }: { id: string; revision: number | null }, items) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) throw new ApiError(404, 'not_found', '', {});
+    return body(api.PATCH('/items/{itemId}', { params: { path: { itemId: id }, header: ifMatch(item.version) }, body: { revision } }));
+  }, { inline: true });
+}
+
+const AT_ONCE = 4;
+
+/**
+ * Gives many items one material. The API changes one item at a time, so some can fail while others are saved: it
+ * reports both, and is done once the list is read again, so that a second try sends the latest versions.
+ */
+export function useSetMaterials() {
+  const api = usePartNumbers();
+  const project = useProject();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ items, materialId }: { items: Item[]; materialId: string | null }) => {
+      const done: string[] = [];
+      const failed: { id: string; error: unknown }[] = [];
+      const queue = [...items];
+      const work = async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) {
+          try {
+            if ((item.material?.id ?? null) !== materialId) {
+              await body(api.PATCH('/items/{itemId}', { params: { path: { itemId: item.id }, header: ifMatch(item.version) }, body: { materialId } }));
+            }
+            done.push(item.id);
+          } catch (error) {
+            failed.push({ id: item.id, error });
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: AT_ONCE }, work));
+      await client.invalidateQueries({ queryKey: itemsQuery(api, project).queryKey.slice(0, -1) });
+      return { done, failed };
+    },
+  });
 }
 
 /** Marks an active item obsolete, or restores an obsolete one. */

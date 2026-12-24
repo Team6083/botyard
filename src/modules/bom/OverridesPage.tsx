@@ -14,6 +14,7 @@ import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { useMaterials } from '../parts/queries';
 import { ChildName, useChildName, type NamedChild } from './LineChild';
 import { OverrideDialog, type OverrideTarget } from './OverrideDialog';
+import { SparesCell } from './SparesCell';
 import { useBomMutation, useBomQueries } from './queries';
 
 export function OverridesPage() {
@@ -64,7 +65,7 @@ export function OverridesPage() {
       },
     },
     { key: 'material', header: t('parts:material'), cell: materialName },
-    { key: 'spares', header: t('spares'), numeric: true, width: '8rem', cell: (o) => o.spares?.toLocaleString() },
+    { key: 'spares', header: t('spares'), numeric: true, cell: (o) => (canEdit && itemOf(o)?.type !== 'assembly' ? <SparesCell target={{ kind: o.targetKind, id: o.targetId, name: nameOf(o) }} spares={o.spares ?? undefined} /> : o.spares?.toLocaleString()) },
   ];
   return (
     <Stack gap="4">

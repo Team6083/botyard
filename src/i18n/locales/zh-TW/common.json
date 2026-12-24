@@ -58,7 +58,7 @@
     "upstream_timeout": "partbook 暫時無法使用，其他功能照常。",
     "outside_subtree": "組合件只能使用自己底下的零件和組合件。",
     "line_exists": "這個組合件已經用了它，請改數量。",
-    "custom_part_linked": "這個外購件已連結到 partbook，不能再修改或加入。",
+    "custom_part_linked": "這個 COTs 已連結到 partbook，不能再修改或加入。",
     "rule_exists": "已經有這條規則，請直接修改原本的。",
     "release_blocked": "BOM 還有問題，沒有發布。請先處理：",
     "key_taken": "這個代號已經有人用了。",
@@ -82,5 +82,7 @@
   "added": "已新增",
   "saved": "已儲存",
   "deleted": "已刪除",
-  "goneMeanwhile": "這筆資料已經被別人刪除。"
+  "goneMeanwhile": "這筆資料已經被別人刪除。",
+  "changedMeanwhile": "別人剛改過這筆，已載入最新內容。請確認後再改一次。",
+  "notSaved": "沒有儲存：「{{value}}」"
 }

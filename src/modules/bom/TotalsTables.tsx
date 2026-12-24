@@ -1,4 +1,4 @@
-import { Badge, Stack, Text } from '@chakra-ui/react';
+import { Badge, HStack, Stack, Text } from '@chakra-ui/react';
 import { DataTable, EmptyState, TitleBar, type DataColumn, type RowAction } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,30 +16,31 @@ interface Props {
   linkItems?: boolean;
   itemActions?: (item: BomTotalsItem) => RowAction[];
   purchasedActions?: (part: BomTotalsPurchased) => RowAction[];
+  /** The spares of a row, when they can be changed there; undefined for a row where they cannot. */
+  sparesCell?: (row: BomTotalsItem | BomTotalsPurchased) => ReactNode;
   /** Beside the heading of the purchased parts. */
   purchasedEnd?: ReactNode;
 }
 
 /** How many of everything the whole machine needs: the team's own parts, then the purchased ones. */
-export function TotalsTables({ totals, linkItems, itemActions, purchasedActions, purchasedEnd }: Props) {
+export function TotalsTables({ totals, linkItems, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
   const { t } = useTranslation('bom');
   const project = useProject();
 
   const numbers: DataColumn<BomTotalsItem | BomTotalsPurchased>[] = [
-    { key: 'total', header: t('total'), numeric: true, width: '6rem', cell: (r) => r.total.toLocaleString() },
+    { key: 'total', header: t('total'), numeric: true, cell: (r) => r.total.toLocaleString() },
     {
       key: 'spares',
       header: t('spares'),
       numeric: true,
-      width: '8rem',
       cell: (r) => (
-        <Text>
-          {r.spares.toLocaleString()}
-          {r.spareSource === 'override' && <Badge ms="2">{t('overridden')}</Badge>}
-        </Text>
+        <HStack justify="end">
+          {r.spareSource === 'override' && <Badge>{t('overridden')}</Badge>}
+          {sparesCell?.(r) ?? r.spares.toLocaleString()}
+        </HStack>
       ),
     },
-    { key: 'required', header: t('required'), numeric: true, width: '6rem', cell: (r) => <Text fontWeight="semibold">{r.required.toLocaleString()}</Text> },
+    { key: 'required', header: t('required'), numeric: true, cell: (r) => <Text fontWeight="semibold">{r.required.toLocaleString()}</Text> },
   ];
   const itemColumns: DataColumn<BomTotalsItem>[] = [
     { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind="item" child={r} to={linkItems ? itemPath(project, r) : undefined} /> },
@@ -48,11 +49,10 @@ export function TotalsTables({ totals, linkItems, itemActions, purchasedActions,
     {
       key: 'revision',
       header: t('parts:revision'),
-      width: '6rem',
       cell: (r) => {
-        if (r.revision) return revisionText(r.revision);
         // It blocks a release.
-        return r.type === 'part' && r.total > 0 && <Badge colorPalette="orange">{t('noRevision')}</Badge>;
+        const missing = r.type === 'part' && r.total > 0 && <Badge colorPalette="orange">{t('noRevision')}</Badge>;
+        return r.revision ? revisionText(r.revision) : missing;
       },
     },
     ...numbers,
