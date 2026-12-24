@@ -111,14 +111,14 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await dialog(page).getByLabel('Material').selectOption({ label: 'Aluminium 6061' });
   await dialog(page).getByLabel('Spares').fill('2');
   await dialog(page).getByRole('button', { name: 'Save' }).click();
-  await expect(row(page, 'Wheel')).toContainText('Overridden');
+  await expect(row(page, 'Wheel').getByText('Overridden')).toHaveCount(2);
   await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');
   // Typing over the spares keeps the material; emptying them goes back to the rules.
   await expectSteadyColumns(page, 'Spares of Wheel');
   await editCell(page, 'Spares of Wheel', '3');
   await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');
   await editCell(page, 'Spares of Wheel', '', '0');
-  await expect(row(page, 'Wheel')).not.toContainText('Overridden');
+  await expect(row(page, 'Wheel').getByText('Overridden')).toHaveCount(1);
   await editCell(page, 'Spares of Wheel', '2');
   await page.getByRole('tab', { name: 'Overrides' }).click();
   await expect(row(page, 'Wheel')).toContainText('Aluminium 6061');

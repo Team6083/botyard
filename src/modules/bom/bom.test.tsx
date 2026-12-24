@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BomLine, Item, Scope } from '../../api/part-numbers/client';
 import type { CurrentSession } from '../../auth/useSession';
@@ -218,6 +218,21 @@ describe('editing in the table', () => {
     }));
     await edit(t('sparesOf', { name: 'Side plate' }), '4');
     await waitFor(() => expect(sent).toEqual([['"6"', { materialId: 'al', spares: 4 }]]));
+  });
+  it('marks a material set for this BOM only', async () => {
+    const of = (overrides: unknown[]) => handlers({
+      [`GET ${BOM}/totals`]: () => [200, { ...totals, items: [{ ...totals.items[0], material: { id: 'al', name: 'Aluminium' } }] }],
+      [`GET ${BOM}/overrides`]: () => [200, { items: overrides }],
+    });
+    const override = { targetKind: 'item', targetId: 'plate', version: 1 };
+    renderApp(`${BOM}/totals`, of([{ ...override, materialId: 'al', spares: null }]));
+    const cell = () => screen.getByText('Aluminium').closest('td');
+    await waitFor(() => expect(cell()?.textContent).toContain(t('overridden')));
+    cleanup();
+    // An override of the spares says nothing about the material.
+    renderApp(`${BOM}/totals`, of([{ ...override, materialId: null, spares: 2 }]));
+    await screen.findByRole('button', { name: new RegExp(`^${t('sparesOf', { name: 'Side plate' })}`) });
+    expect(cell()?.textContent).not.toContain(t('overridden'));
   });
   it('offers no editing to a viewer', async () => {
     scopes = ['numbering:view', 'bom:view'];

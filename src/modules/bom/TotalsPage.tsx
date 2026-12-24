@@ -34,6 +34,7 @@ export function TotalsPage() {
       <ErrorAlert error={refresh.error} />
       <TotalsTables
         totals={totals.data}
+        overrides={overrides.data}
         linkItems
         sparesCell={canEdit && overrides.data ? (r) => {
           if ('itemId' in r) return r.type === 'part' ? <SparesCell target={{ kind: 'item', id: r.itemId, name: r.name }} spares={r.spares} /> : undefined;

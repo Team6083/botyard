@@ -12,6 +12,8 @@ import { ChildName, makerText } from './LineChild';
 
 interface Props {
   totals: BomTotals;
+  /** The overrides behind the totals, which only say so for spares: here they mark the materials. */
+  overrides?: readonly { targetKind: string; targetId: string; materialId?: string | null; material?: unknown }[];
   /** Links items to their page; a release's items may look different by now. */
   linkItems?: boolean;
   itemActions?: (item: BomTotalsItem) => RowAction[];
@@ -23,9 +25,10 @@ interface Props {
 }
 
 /** How many of everything the whole machine needs: the team's own parts, then the purchased ones. */
-export function TotalsTables({ totals, linkItems, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
+export function TotalsTables({ totals, overrides = [], linkItems, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
   const { t } = useTranslation('bom');
   const project = useProject();
+  const materialSet = new Set(overrides.filter((o) => o.targetKind === 'item' && (o.materialId || o.material)).map((o) => o.targetId));
 
   const numbers: DataColumn<BomTotalsItem | BomTotalsPurchased>[] = [
     { key: 'total', header: t('total'), numeric: true, cell: (r) => r.total.toLocaleString() },
@@ -45,7 +48,17 @@ export function TotalsTables({ totals, linkItems, itemActions, purchasedActions,
   const itemColumns: DataColumn<BomTotalsItem>[] = [
     { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind="item" child={r} to={linkItems ? itemPath(project, r) : undefined} /> },
     { key: 'partNumber', header: t('parts:partNumber'), cell: (r) => <CopyText value={r.partNumber} label={t('parts:partNumber')} /> },
-    { key: 'material', header: t('parts:material'), cell: (r) => r.material?.name },
+    {
+      key: 'material',
+      header: t('parts:material'),
+      cell: (r) =>
+        r.material && (
+          <HStack wrap="wrap" rowGap="1">
+            {r.material.name}
+            {materialSet.has(r.itemId) && <Badge>{t('overridden')}</Badge>}
+          </HStack>
+        ),
+    },
     {
       key: 'revision',
       header: t('parts:revision'),

@@ -74,7 +74,7 @@ function ReleaseContent({ releaseNo }: { releaseNo: number }) {
           </Alert.Content>
         </Alert.Root>
       )}
-      <TotalsTables totals={snapshot.totals} />
+      <TotalsTables totals={snapshot.totals} overrides={snapshot.overrides} />
       <Section title={t('lines')}>
         <DataTable
           aria-label={t('lines')}
