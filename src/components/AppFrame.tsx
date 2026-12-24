@@ -1,4 +1,4 @@
-import { AccountMenu, AppCommitProvider, AppShell, BuildInfo, LanguageMenu, SignInButton, SignOutMenuItem, useFrontendOutdated, type NavLink } from '@team6083/ui';
+import { AccountMenu, AppCommitProvider, AppShell, BuildInfo, LanguageMenu, memberDisplayName, SignInButton, SignOutMenuItem, useFrontendOutdated, type NavLink } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
@@ -50,7 +50,7 @@ function Account() {
   const { change } = useChangeLanguage();
   if (!user) return <SignInButton onClick={signIn} />;
   return (
-    <AccountMenu name={user.name ?? user.email ?? t('auth.unknownUser')} detail={user.email}>
+    <AccountMenu name={memberDisplayName(user) || user.email || t('auth.unknownUser')} image={user.picture} detail={user.email}>
       <LanguageMenu
         languages={SUPPORTED_LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
         value={i18n.resolvedLanguage ?? 'en'}
