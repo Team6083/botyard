@@ -55,7 +55,8 @@ export function buildCsp(config) {
     ['style-src', ["'self'", "'unsafe-inline'"]],
     // config.json and version.json ('self'), every backend API, the OIDC discovery/token/userinfo endpoints, CF analytics.
     ['connect-src', unique(["'self'", ...apis, authority, CF_INSIGHTS_CONNECT])],
-    ['img-src', ["'self'"]],
+    // The OIDC picture claim can point to an inline image or an external HTTPS host.
+    ['img-src', ["'self'", 'data:', 'https:']],
     ['font-src', ["'self'"]],
     ['frame-ancestors', ["'none'"]],
     ['base-uri', ["'self'"]],
