@@ -7,6 +7,7 @@ import { useRuntimeConfig, withBase } from '../config';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
 import { useChangeLanguage } from '../i18n/useLanguage';
 import { modules } from '../modules';
+import { useIsServerAdmin } from '../modules/projects/useMe';
 
 const renderLink = (href: string, children: ReactNode) => <Link to={href}>{children}</Link>;
 
@@ -16,8 +17,10 @@ export function AppFrame() {
   const { orgName } = useRuntimeConfig();
   const { pathname } = useLocation();
   const frontendOutdated = useFrontendOutdated({ buildCommit: __APP_COMMIT__, url: withBase('/version.json') });
+  const isServerAdmin = useIsServerAdmin();
   const nav = modules
     .flatMap((m) => m.nav ?? [])
+    .filter((e) => !e.adminOnly || isServerAdmin)
     .map((e): NavLink => ({
       href: e.href,
       label: t(e.label),

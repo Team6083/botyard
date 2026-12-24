@@ -8,7 +8,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { pageState } from '../../components/PageStates';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { useCan } from '../projects/useProject';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { useBomMutation, useBomQueries, useCategories } from './queries';
 import { SpareRuleDialog } from './SpareRuleDialog';
 import { SpareRulesTable } from './SpareRulesTable';

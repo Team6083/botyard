@@ -1,6 +1,7 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isVersionConflict } from '../../api/errors';
 import { body, ifMatch, usePartNumbers, type Item, type ItemCreate, type ItemUpdate, type PartNumbersClient, type Project } from '../../api/part-numbers/client';
+import { useSession } from '../../auth/useSession';
 import { useProject } from '../projects/useProject';
 
 type ProjectKey = Pick<Project, 'orgKey' | 'key'>;
@@ -18,6 +19,17 @@ export const activeMaterialsQuery = (api: PartNumbersClient) =>
     queryKey: ['part-numbers', 'materials', 'active'],
     queryFn: async ({ signal }) => (await body(api.GET('/materials', { params: { query: { status: 'active' } }, signal }))).items,
   });
+
+/** Every material, retired ones too, for names. Only for signed-in users; `data` stays undefined for others. */
+export function useMaterials() {
+  const api = usePartNumbers();
+  const { user } = useSession();
+  return useQuery({
+    queryKey: ['part-numbers', 'materials', 'all'],
+    queryFn: async ({ signal }) => (await body(api.GET('/materials', { signal }))).items,
+    enabled: !!user,
+  });
+}
 
 /**
  * A change of the project's items. A change can move folders and numbers of other items, and a version conflict means

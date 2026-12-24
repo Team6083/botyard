@@ -164,7 +164,7 @@ describe('line conflicts', () => {
     fireEvent.change(dialog.getByLabelText(new RegExp(`^${t('quantity')}`)), { target: { value: '9' } });
     fireEvent.click(dialog.getByRole('button', { name: i18n.t('actions.save') }));
     fireEvent.click(await dialog.findByRole('button', { name: i18n.t('actions.loadLatest') }));
-    expect(await screen.findByText(t('goneMeanwhile'))).toBeTruthy();
+    expect(await screen.findByText(i18n.t('goneMeanwhile'))).toBeTruthy();
   });
 });
 

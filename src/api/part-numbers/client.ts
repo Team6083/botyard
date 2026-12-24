@@ -25,6 +25,10 @@ export type BomRelease = Schemas['BomRelease'];
 export type BomReleaseSummary = Schemas['BomReleaseSummary'];
 export type CustomPart = Schemas['CustomPart'];
 export type SpareRule = Schemas['SpareRule'];
+export type Binding = Schemas['Binding'];
+export type BindingSubjectType = Schemas['BindingSubjectType'];
+export type Role = Schemas['Role'];
+export type Visibility = Schemas['Visibility'];
 export type PartbookCategory = Schemas['PartbookCategory'];
 
 export type PartNumbersClient = Client<paths>;

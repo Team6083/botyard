@@ -69,17 +69,6 @@ export function useBomMutation<V, R>(run: (api: PartNumbersClient, path: { org: 
   });
 }
 
-/** Every material, retired ones too, for names. Only for signed-in users; `data` stays undefined for others. */
-export function useMaterials() {
-  const api = usePartNumbers();
-  const { user } = useSession();
-  return useQuery({
-    queryKey: ['part-numbers', 'materials', 'all'],
-    queryFn: async ({ signal }) => (await body(api.GET('/materials', { signal }))).items,
-    enabled: !!user,
-  });
-}
-
 /** Every partbook category. Only for signed-in users; fails while partbook is down. */
 export function useCategories() {
   const api = usePartNumbers();

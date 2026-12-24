@@ -60,7 +60,11 @@
     "line_exists": "This assembly already uses it. Change the quantity instead.",
     "custom_part_linked": "This part is linked to partbook, so it can no longer be changed or added.",
     "rule_exists": "There is already a rule for this. Change that one instead.",
-    "release_blocked": "The BOM has problems and was not released. Fix these first:"
+    "release_blocked": "The BOM has problems and was not released. Fix these first:",
+    "key_taken": "This key is already used.",
+    "prefix_taken": "Another project uses this prefix, or used it before.",
+    "binding_exists": "There is already a rule for this person or group here. Change its role instead.",
+    "material_exists": "There is already a material with this name."
   },
   "copied": "Copied {{what}}",
   "copyFailed": "Could not copy. Select the text and copy it yourself.",
@@ -74,5 +78,9 @@
     "body": "Reload the page and try again."
   },
   "loadFailed": "Could not load the latest data. Try again.",
-  "signInForName": "Sign in to see the name"
+  "signInForName": "Sign in to see the name",
+  "added": "Added",
+  "saved": "Saved",
+  "deleted": "Deleted",
+  "goneMeanwhile": "Someone else has deleted this."
 }

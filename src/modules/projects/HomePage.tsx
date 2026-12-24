@@ -3,30 +3,44 @@ import { useQuery } from '@tanstack/react-query';
 import { EmptyState, PageColumn, SignInButton, TitleBar } from '@team6083/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuFolderKanban, LuSearch } from 'react-icons/lu';
+import { LuFolderKanban, LuPlus, LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import { usePartNumbers } from '../../api/part-numbers/client';
 import { useSession } from '../../auth/useSession';
 import { PageError, PageSkeleton } from '../../components/PageStates';
 import { RouteAnchor } from '../../components/RouteLinks';
 import { FormField } from '../../components/ui/field';
+import { OrgDialog } from './OrgDialog';
 import { orgPath } from './paths';
 import { ProjectTable } from './ProjectTable';
 import { orgsQuery, projectsQuery } from './queries';
+import { useIsServerAdmin } from './useMe';
 
 export function HomePage() {
   const { t } = useTranslation('projects');
   const { user, signIn } = useSession();
+  const isServerAdmin = useIsServerAdmin();
+  const [creating, setCreating] = useState(false);
   return (
     <PageColumn>
       <Stack gap="8">
-        <TitleBar level={1} title={t('nav')} />
+        <TitleBar
+          level={1}
+          title={t('nav')}
+          end={isServerAdmin && (
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <LuPlus />
+              {t('newOrg')}
+            </Button>
+          )}
+        />
         <PartNumberSearch />
         {user ? (
           <ProjectList />
         ) : (
           <EmptyState icon={<LuFolderKanban />} title={t('signIn.title')} description={t('signIn.body')} actions={<SignInButton onClick={signIn} />} />
         )}
+        <OrgDialog open={creating} onClose={() => setCreating(false)} />
       </Stack>
     </PageColumn>
   );

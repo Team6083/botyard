@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
+import type { Scope } from '../api/part-numbers/client';
 
 /** A tab of the project page. */
 export interface ProjectTab {
@@ -8,6 +9,8 @@ export interface ProjectTab {
   /** i18n key with its namespace, e.g. `parts:tab`. */
   label: string;
   icon: ReactNode;
+  /** Shown only to users with this scope on the project. */
+  scope?: Scope;
   /** Routes relative to the tab. They read the project with useProject(). */
   routes: RouteObject[];
 }
@@ -20,6 +23,8 @@ export interface NavEntry {
   icon: ReactNode;
   /** Path prefixes of the pages that belong to this entry, besides `href` itself. */
   prefixes?: string[];
+  /** Shown only to server admins. */
+  adminOnly?: boolean;
 }
 
 /**

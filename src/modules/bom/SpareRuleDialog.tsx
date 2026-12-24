@@ -13,8 +13,9 @@ import { FormField } from '../../components/ui/field';
 import { useFieldError, useServerFieldErrors, wholeNumber } from '../../components/ui/form';
 import { Picker } from '../../components/ui/picker';
 import { SelectField } from '../../components/ui/select';
+import { useMaterials } from '../parts/queries';
 import { categoryOptions } from './categories';
-import { useBomMutation, useCategories, useMaterials } from './queries';
+import { useBomMutation, useCategories } from './queries';
 import { percentOf } from './SpareRulesTable';
 import { useRuleTargetName } from './useRuleTargetName';
 
@@ -72,7 +73,7 @@ function SpareRuleForm({ onClose, rules, rule, load }: Omit<Props, 'open'>) {
       save.reset();
     },
     onGone: () => {
-      toaster.info({ title: t('goneMeanwhile') });
+      toaster.info({ title: t('common:goneMeanwhile') });
       onClose();
     },
   });
@@ -96,7 +97,7 @@ function SpareRuleForm({ onClose, rules, rule, load }: Omit<Props, 'open'>) {
       onSubmit={form.handleSubmit((values) =>
         save.mutate({ base, values }, {
           onSuccess: () => {
-            toaster.success({ title: t(rule ? 'saved' : 'added') });
+            toaster.success({ title: t(rule ? 'common:saved' : 'common:added') });
             onClose();
           },
         }),

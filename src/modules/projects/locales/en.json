@@ -3,9 +3,94 @@
   "name": "Name",
   "prefix": "Prefix",
   "openOrg": "Open organization {{name}}",
-  "visibility": { "label": "Visibility", "private": "Private", "internal": "Internal", "public": "Public" },
-  "search": { "label": "Find by part number", "placeholder": "e.g. ab-26-P-0401", "submit": "Find" },
-  "signIn": { "title": "Sign in to see your projects", "body": "Without signing in you can open public projects from a link or a part number." },
-  "none": { "title": "No projects yet", "body": "Ask a project admin to give you access." },
-  "noneInOrg": "No projects in this organization"
+  "visibility": {
+    "label": "Visibility",
+    "private": "Private",
+    "internal": "Internal",
+    "public": "Public"
+  },
+  "search": {
+    "label": "Find by part number",
+    "placeholder": "e.g. ab-26-P-0401",
+    "submit": "Find"
+  },
+  "signIn": {
+    "title": "Sign in to see your projects",
+    "body": "Without signing in you can open public projects from a link or a part number."
+  },
+  "none": {
+    "title": "No projects yet",
+    "body": "Ask a project admin to give you access."
+  },
+  "noneInOrg": "No projects in this organization",
+  "settings": "Settings",
+  "key": "Key",
+  "newOrg": "New organization",
+  "renameOrg": "Rename",
+  "renameOrgTitle": "Rename {{name}}",
+  "newProject": "New project",
+  "keyHelp": "1 to 16 lowercase letters and digits. It can never be changed.",
+  "keyInvalid": "Use 1 to 16 lowercase letters and digits.",
+  "projectKeyHelp": "1 to 16 lowercase letters and digits. It can never be changed. Part numbers will start with {{prefix}}.",
+  "projects": "Projects",
+  "general": "General",
+  "editProject": "Edit project",
+  "visibilityHelp": {
+    "private": "Only people with access can see it.",
+    "internal": "Everyone who signs in can see it.",
+    "public": "Anyone can see it, without signing in."
+  },
+  "publicRefused": "The server did not accept this. Public projects may be turned off.",
+  "previousPrefixes": "Earlier prefixes",
+  "changePrefix": "Change prefix",
+  "changePrefixTitle": "Change the prefix of {{name}}",
+  "prefixWarning_one": "The part number of {{count}} item changes, and so does its SVN folder path. Files in SVN have to be renamed by hand.",
+  "prefixWarning_other": "The part numbers of {{count}} items change, and so do their SVN folder paths. Files in SVN have to be renamed by hand.",
+  "prefixKept": "Old part numbers keep working when someone looks them up.",
+  "newPrefix": "New prefix",
+  "prefixHelp": "2 to 40 letters and digits, with single hyphens in between.",
+  "prefixInvalid": "Use 2 to 40 letters and digits, with single hyphens in between.",
+  "prefixSame": "This is already the prefix.",
+  "confirmPrefix": "Type the current prefix ({{prefix}}) to confirm",
+  "confirmMismatch": "This is not the current prefix.",
+  "prefixChanged_one": "Prefix changed; {{count}} item has a new part number",
+  "prefixChanged_other": "Prefix changed; {{count}} items have a new part number",
+  "access": "Access",
+  "accessOrgHelp": "These people and groups have access to every project of this organization.",
+  "accessProjectHelp": "Access to this project only. Access given on the organization also applies here and cannot be lowered.",
+  "addAccess": "Add access",
+  "addAccessTo": "Give access to {{name}}",
+  "noAccess": "No access given here yet",
+  "who": "Who",
+  "role": "Role",
+  "givenBy": "Added by",
+  "subject": {
+    "label": "Give access to",
+    "user": "Person",
+    "group": "Group",
+    "realm_role": "Realm role",
+    "client_role": "Client role"
+  },
+  "roles": {
+    "viewer": "Viewer",
+    "editor": "Editor",
+    "admin": "Admin"
+  },
+  "roleHelp": {
+    "viewer": "Can see everything.",
+    "editor": "Can also create and change items and the BOM.",
+    "admin": "Can also mark items obsolete, release the BOM and manage access."
+  },
+  "person": "Person",
+  "personPlaceholder": "Search by name or email",
+  "personHelp": "Only people who have signed in before can be found. Type the start of their name or email.",
+  "groupHelp": "The full path, for example /robotics/mech. Groups below it are included.",
+  "groupInvalid": "Enter the full path, starting with /.",
+  "realmRoleHelp": "The name of a realm role.",
+  "clientRoleHelp": "The client and its role, for example my-app:member.",
+  "clientRoleInvalid": "Enter it as client:role.",
+  "editAccess": "Role of {{name}}",
+  "deleteAccessTitle": "Remove this access?",
+  "deleteAccessBody": "“{{name}}” loses the access given here. If it is your own access, you may no longer be able to open this page.",
+  "settingsSignIn": "Sign in to change the settings"
 }

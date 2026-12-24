@@ -13,7 +13,8 @@ import { AppDialog, DialogForm } from '../../components/ui/dialog';
 import { FormField } from '../../components/ui/field';
 import { optionalWholeNumber, useFieldError, useServerFieldErrors } from '../../components/ui/form';
 import { SelectField } from '../../components/ui/select';
-import { useBomMutation, useBomQueries, useMaterials } from './queries';
+import { useMaterials } from '../parts/queries';
+import { useBomMutation, useBomQueries } from './queries';
 
 export interface OverrideTarget {
   kind: BomChildKind;
@@ -85,7 +86,7 @@ function OverrideForm({ target, current, onClose }: { target: OverrideTarget; cu
         if (!base && !values.materialId && values.spares === '') return onClose();
         save.mutate({ base, values }, {
           onSuccess: () => {
-            toaster.success({ title: t('saved') });
+            toaster.success({ title: t('common:saved') });
             onClose();
           },
         });

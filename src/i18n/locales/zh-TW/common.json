@@ -60,7 +60,11 @@
     "line_exists": "這個組合件已經用了它，請改數量。",
     "custom_part_linked": "這個外購件已連結到 partbook，不能再修改或加入。",
     "rule_exists": "已經有這條規則，請直接修改原本的。",
-    "release_blocked": "BOM 還有問題，沒有發布。請先處理："
+    "release_blocked": "BOM 還有問題，沒有發布。請先處理：",
+    "key_taken": "這個代號已經有人用了。",
+    "prefix_taken": "這個 prefix 已被其他專案使用，或曾經使用過。",
+    "binding_exists": "這個對象在這裡已經有權限了，請直接改它的角色。",
+    "material_exists": "已經有同名的材料。"
   },
   "copied": "已複製{{what}}",
   "copyFailed": "無法複製，請自行選取文字複製。",
@@ -74,5 +78,9 @@
     "body": "請重新載入頁面再試一次。"
   },
   "loadFailed": "無法載入最新內容，請再試一次。",
-  "signInForName": "登入後可查看名稱"
+  "signInForName": "登入後可查看名稱",
+  "added": "已新增",
+  "saved": "已儲存",
+  "deleted": "已刪除",
+  "goneMeanwhile": "這筆資料已經被別人刪除。"
 }

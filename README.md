@@ -2,7 +2,7 @@
 
 The web front end of the botyard platform: a static single-page app (React, Vite, Chakra UI) that signs users in with OIDC and calls backend APIs directly from the browser. It serves no API of its own.
 
-The first phase covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers). Sign-in, the project list, the item pages and bills of materials work; administration is not built yet.
+The first phase covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers).
 
 ## Setup
 

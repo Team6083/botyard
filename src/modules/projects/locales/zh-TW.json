@@ -3,9 +3,92 @@
   "name": "名稱",
   "prefix": "編號前綴",
   "openOrg": "開啟組織{{name}}",
-  "visibility": { "label": "可見性", "private": "私有", "internal": "內部", "public": "公開" },
-  "search": { "label": "用零件編號查詢", "placeholder": "例如 ab-26-P-0401", "submit": "查詢" },
-  "signIn": { "title": "登入後可以看到你的專案", "body": "沒有登入時，可以用連結或零件編號開啟公開的專案。" },
-  "none": { "title": "還沒有專案", "body": "請專案的 admin 給你權限。" },
-  "noneInOrg": "這個組織還沒有專案"
+  "visibility": {
+    "label": "可見性",
+    "private": "私有",
+    "internal": "內部",
+    "public": "公開"
+  },
+  "search": {
+    "label": "用零件編號查詢",
+    "placeholder": "例如 ab-26-P-0401",
+    "submit": "查詢"
+  },
+  "signIn": {
+    "title": "登入後可以看到你的專案",
+    "body": "沒有登入時，可以用連結或零件編號開啟公開的專案。"
+  },
+  "none": {
+    "title": "還沒有專案",
+    "body": "請專案的 admin 給你權限。"
+  },
+  "noneInOrg": "這個組織還沒有專案",
+  "settings": "設定",
+  "key": "代號",
+  "newOrg": "新增組織",
+  "renameOrg": "改名稱",
+  "renameOrgTitle": "修改 {{name}} 的名稱",
+  "newProject": "新增專案",
+  "keyHelp": "1 到 16 個小寫英文字母或數字，之後不能改。",
+  "keyInvalid": "請用 1 到 16 個小寫英文字母或數字。",
+  "projectKeyHelp": "1 到 16 個小寫英文字母或數字，之後不能改。零件編號會以 {{prefix}} 開頭。",
+  "projects": "專案",
+  "general": "一般",
+  "editProject": "編輯專案",
+  "visibilityHelp": {
+    "private": "只有有權限的人看得到。",
+    "internal": "所有登入的人都看得到。",
+    "public": "任何人都看得到，不用登入。"
+  },
+  "publicRefused": "伺服器不接受這個設定，可能沒有開放公開專案。",
+  "previousPrefixes": "以前的 prefix",
+  "changePrefix": "改 prefix",
+  "changePrefixTitle": "修改 {{name}} 的 prefix",
+  "prefixWarning": "會有 {{count}} 個項目的編號和 SVN 資料夾路徑跟著改變，SVN 裡的檔案要自己改名。",
+  "prefixKept": "用舊編號還是查得到。",
+  "newPrefix": "新的 prefix",
+  "prefixHelp": "2 到 40 個英文字母或數字，中間可以用單個 - 隔開。",
+  "prefixInvalid": "請用 2 到 40 個英文字母或數字，中間可以用單個 - 隔開。",
+  "prefixSame": "現在就是這個 prefix。",
+  "confirmPrefix": "輸入目前的 prefix（{{prefix}}）來確認",
+  "confirmMismatch": "跟目前的 prefix 不一樣。",
+  "prefixChanged": "已修改 prefix，{{count}} 個項目換了編號",
+  "access": "權限",
+  "accessOrgHelp": "這裡的人和群組可以使用這個組織的所有專案。",
+  "accessProjectHelp": "只適用於這個專案。組織給的權限在這裡也有效，而且不能調低。",
+  "addAccess": "新增權限",
+  "addAccessTo": "新增 {{name}} 的權限",
+  "noAccess": "這裡還沒有設定權限",
+  "who": "對象",
+  "role": "角色",
+  "givenBy": "新增者",
+  "subject": {
+    "label": "對象類型",
+    "user": "個人",
+    "group": "群組",
+    "realm_role": "Realm role",
+    "client_role": "Client role"
+  },
+  "roles": {
+    "viewer": "檢視者",
+    "editor": "編輯者",
+    "admin": "管理員"
+  },
+  "roleHelp": {
+    "viewer": "可以看所有內容。",
+    "editor": "還可以建立和修改項目與 BOM。",
+    "admin": "還可以作廢項目、發布 BOM、管理權限。"
+  },
+  "person": "個人",
+  "personPlaceholder": "用姓名或 email 搜尋",
+  "personHelp": "只找得到登入過的人。請輸入姓名或 email 的開頭。",
+  "groupHelp": "完整路徑，例如 /robotics/mech，底下的群組也包含在內。",
+  "groupInvalid": "請輸入完整路徑，開頭是 /。",
+  "realmRoleHelp": "Realm role 的名稱。",
+  "clientRoleHelp": "Client 和它的 role，例如 my-app:member。",
+  "clientRoleInvalid": "請用 client:role 的格式。",
+  "editAccess": "{{name}} 的角色",
+  "deleteAccessTitle": "要移除這個權限嗎？",
+  "deleteAccessBody": "「{{name}}」會失去這裡給的權限。如果這是你自己的權限，你可能會無法再開啟這一頁。",
+  "settingsSignIn": "登入後才能修改設定"
 }

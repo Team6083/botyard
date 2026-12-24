@@ -1,0 +1,16 @@
+{
+  "nav": "管理",
+  "materials": "材料",
+  "materialsHelp": "所有專案的零件都從這裡選材料。材料不能刪除；停用後不能再選，已經用到的零件不受影響。",
+  "newMaterial": "新增材料",
+  "editMaterial": "編輯 {{name}}",
+  "noMaterials": "還沒有材料",
+  "name": "名稱",
+  "status": {
+    "label": "狀態",
+    "active": "使用中",
+    "retired": "已停用"
+  },
+  "sortOrder": "順序",
+  "sortOrderHelp": "數字小的排前面，相同時依名稱排。"
+}

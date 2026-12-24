@@ -14,7 +14,7 @@ import { itemsQuery } from '../parts/queries';
 import { treeRows } from '../parts/tree';
 import { useCan, useProject } from '../projects/useProject';
 import { AddLineDialog } from './AddLineDialog';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { EditLineDialog } from './EditLineDialog';
 import { ChildName, makerText, useChildName } from './LineChild';
 import { assemblyBomPath } from './paths';

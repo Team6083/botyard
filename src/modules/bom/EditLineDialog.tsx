@@ -49,7 +49,7 @@ function EditLineForm({ onClose, line, load }: Omit<Props, 'open'>) {
       save.reset();
     },
     onGone: () => {
-      toaster.info({ title: t('goneMeanwhile') });
+      toaster.info({ title: t('common:goneMeanwhile') });
       onClose();
     },
   });
@@ -64,7 +64,7 @@ function EditLineForm({ onClose, line, load }: Omit<Props, 'open'>) {
       onSubmit={form.handleSubmit((values) =>
         save.mutate({ base, values }, {
           onSuccess: () => {
-            toaster.success({ title: t('saved') });
+            toaster.success({ title: t('common:saved') });
             onClose();
           },
         }),

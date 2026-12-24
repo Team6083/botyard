@@ -1,0 +1,16 @@
+{
+  "nav": "Admin",
+  "materials": "Materials",
+  "materialsHelp": "The choices for the material of a part, in every project. A material cannot be deleted; a retired one can no longer be chosen, but parts that have it keep it.",
+  "newMaterial": "New material",
+  "editMaterial": "Edit {{name}}",
+  "noMaterials": "No materials yet",
+  "name": "Name",
+  "status": {
+    "label": "Status",
+    "active": "In use",
+    "retired": "Retired"
+  },
+  "sortOrder": "Order",
+  "sortOrderHelp": "Smaller numbers come first. Equal numbers sort by name."
+}

@@ -70,7 +70,7 @@ function CustomPartForm({ onClose, part, load }: Omit<Props, 'open'>) {
       onSubmit={form.handleSubmit((values) =>
         save.mutate({ base, values }, {
           onSuccess: () => {
-            toaster.success({ title: t(part ? 'saved' : 'added') });
+            toaster.success({ title: t(part ? 'common:saved' : 'common:added') });
             onClose();
           },
         }),

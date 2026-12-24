@@ -37,7 +37,7 @@ export function ProjectLayout({ tabs }: { tabs: ProjectTab[] }) {
           }
           description={<RouteAnchor to={orgPath(project.orgKey)} color="fg.muted" aria-label={t('openOrg', { name: project.orgName })}>{project.orgName}</RouteAnchor>}
         />
-        <LinkTabs tabs={tabs.map((tab) => ({ to: `${base}/${tab.path}`, label: t(tab.label), icon: tab.icon }))} />
+        <LinkTabs tabs={tabs.filter((tab) => !tab.scope || project.myScopes.includes(tab.scope)).map((tab) => ({ to: `${base}/${tab.path}`, label: t(tab.label), icon: tab.icon }))} />
         <Outlet />
       </Stack>
     </ProjectContext.Provider>

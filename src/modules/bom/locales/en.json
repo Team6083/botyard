@@ -18,8 +18,17 @@
   "unknown": "Unknown item",
   "uncachedPart": "Partbook part (name not loaded yet)",
   "nameUnavailable": "Name not available",
-  "kind": { "label": "What to add", "item": "Part or assembly", "partbook": "Partbook part", "custom": "Custom part" },
-  "status": { "obsolete": "Obsolete", "inactive": "Deactivated in partbook", "missing": "No longer in partbook" },
+  "kind": {
+    "label": "What to add",
+    "item": "Part or assembly",
+    "partbook": "Partbook part",
+    "custom": "Custom part"
+  },
+  "status": {
+    "obsolete": "Obsolete",
+    "inactive": "Deactivated in partbook",
+    "missing": "No longer in partbook"
+  },
   "outsideSubtree": "No longer below this assembly",
   "hasProblems": "Has problems",
   "problemsTitle": "These need fixing before a release",
@@ -50,10 +59,6 @@
   "typeToSearch": "Type part of the name",
   "searching": "Searching…",
   "moreResults": "Only the first {{count}} matches are shown. Type more of the name.",
-  "added": "Added",
-  "saved": "Saved",
-  "deleted": "Deleted",
-  "goneMeanwhile": "Someone else has deleted this.",
   "deleteLineTitle": "Delete this line?",
   "deleteLineBody": "{{assembly}} will no longer use “{{child}}”.",
   "ownParts": "Parts and assemblies",
@@ -93,7 +98,11 @@
   "editRule": "Rule for {{name}}",
   "noRules": "No spare rules",
   "ruleTarget": "Applies to",
-  "ruleKind": { "label": "Applies to", "material": "Material", "partbookCategory": "Partbook category" },
+  "ruleKind": {
+    "label": "Applies to",
+    "material": "Material",
+    "partbookCategory": "Partbook category"
+  },
   "ratio": "Ratio (%)",
   "ratioHelp": "0 to 1000 percent of the total.",
   "add": "Extra",

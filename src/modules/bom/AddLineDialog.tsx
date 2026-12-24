@@ -73,7 +73,7 @@ function AddLineForm({ onClose, assembly, items, lines }: Omit<Props, 'open'>) {
       onSubmit={form.handleSubmit((values) =>
         add.mutate(values, {
           onSuccess: () => {
-            toaster.success({ title: t('added') });
+            toaster.success({ title: t('common:added') });
             onClose();
           },
         }),

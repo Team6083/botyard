@@ -18,8 +18,17 @@
   "unknown": "未知的項目",
   "uncachedPart": "partbook 外購件（還沒載入名稱）",
   "nameUnavailable": "無法取得名稱",
-  "kind": { "label": "要加什麼", "item": "零件或組合件", "partbook": "partbook 外購件", "custom": "自訂外購件" },
-  "status": { "obsolete": "已作廢", "inactive": "partbook 已停用", "missing": "partbook 已刪除" },
+  "kind": {
+    "label": "要加什麼",
+    "item": "零件或組合件",
+    "partbook": "partbook 外購件",
+    "custom": "自訂外購件"
+  },
+  "status": {
+    "obsolete": "已作廢",
+    "inactive": "partbook 已停用",
+    "missing": "partbook 已刪除"
+  },
   "outsideSubtree": "已不在這個組合件底下",
   "hasProblems": "有問題",
   "problemsTitle": "發布前要先處理這些問題",
@@ -47,10 +56,6 @@
   "typeToSearch": "請輸入部分名稱",
   "searching": "搜尋中…",
   "moreResults": "只顯示前 {{count}} 筆，請輸入更完整的名稱。",
-  "added": "已新增",
-  "saved": "已儲存",
-  "deleted": "已刪除",
-  "goneMeanwhile": "這筆資料已經被別人刪除。",
   "deleteLineTitle": "要刪除這行用料嗎？",
   "deleteLineBody": "{{assembly}} 不再使用「{{child}}」。",
   "ownParts": "零件與組合件",
@@ -88,7 +93,11 @@
   "editRule": "{{name}} 的規則",
   "noRules": "沒有備品規則",
   "ruleTarget": "適用對象",
-  "ruleKind": { "label": "適用對象", "material": "材料", "partbookCategory": "partbook 分類" },
+  "ruleKind": {
+    "label": "適用對象",
+    "material": "材料",
+    "partbookCategory": "partbook 分類"
+  },
   "ratio": "比例（%）",
   "ratioHelp": "總數的 0 到 1000%。",
   "add": "額外數量",

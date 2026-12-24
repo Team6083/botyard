@@ -10,10 +10,11 @@ import { useDialogTarget } from '../../components/useDialogTarget';
 import { itemPath } from '../parts/paths';
 import { itemsQuery } from '../parts/queries';
 import { useCan, useProject } from '../projects/useProject';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '../../components/ConfirmDelete';
+import { useMaterials } from '../parts/queries';
 import { ChildName, useChildName, type NamedChild } from './LineChild';
 import { OverrideDialog, type OverrideTarget } from './OverrideDialog';
-import { useBomMutation, useBomQueries, useMaterials } from './queries';
+import { useBomMutation, useBomQueries } from './queries';
 
 export function OverridesPage() {
   const { t } = useTranslation('bom');
