@@ -27,7 +27,8 @@ test('an editor creates, edits and moves items', async ({ page, request, context
   await create(page, 'Part', plate);
 
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await dialog(page).getByLabel('Source multibody part').selectOption({ index: 1 });
+  const source = dialog(page).getByLabel('Source multibody part');
+  await source.selectOption(await source.locator('option', { hasText: frame }).getAttribute('value'));
   await dialog(page).getByLabel('Material').selectOption({ label: 'Aluminium 6061' });
   await dialog(page).getByLabel('Revision').fill('3');
   await dialog(page).getByRole('button', { name: 'Save' }).click();

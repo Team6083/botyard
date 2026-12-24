@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { bomModule } from './bom';
 import { partsModule } from './parts';
 import { projectsModule } from './projects';
 import { ProjectLayout } from './projects/ProjectLayout';
@@ -6,7 +7,7 @@ import { ProjectHome } from './projects/ProjectHome';
 import type { AppModule } from './types';
 
 /** Every module of the app, in the order of the navigation and of the project tabs. */
-export const modules: AppModule[] = [projectsModule, partsModule];
+export const modules: AppModule[] = [projectsModule, partsModule, bomModule];
 
 const tabs = modules.flatMap((m) => m.projectTabs ?? []);
 

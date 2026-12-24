@@ -1,5 +1,7 @@
 import { Button, Skeleton, Stack } from '@chakra-ui/react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { isMissingRole, NoAccessPage } from '@team6083/ui';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasCode } from '../api/errors';
 import { useSession } from '../auth/useSession';
@@ -25,4 +27,11 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => 
   // The sign-in is already on its way.
   if (hasCode(error, 'unauthenticated')) return <PageSkeleton />;
   return <ErrorAlert error={error} onRetry={onRetry} />;
+}
+
+/** What a page shows until all of its queries have data: the first error, or the skeleton. Null once they do. */
+export function pageState(...queries: UseQueryResult[]): ReactElement | null {
+  const failed = queries.find((q) => q.isError && q.data === undefined);
+  if (failed) return <PageError error={failed.error} onRetry={() => void failed.refetch()} />;
+  return queries.some((q) => q.data === undefined) ? <PageSkeleton /> : null;
 }

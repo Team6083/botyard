@@ -8,11 +8,11 @@ import type { Item } from '../../api/part-numbers/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { AppDialog, DialogFooter } from '../../components/ui/dialog';
 import { useFieldError, useServerFieldErrors } from '../../components/ui/form';
+import { Picker } from '../../components/ui/picker';
 import { SelectField } from '../../components/ui/select';
 import { useProject } from '../projects/useProject';
-import { AssemblyPicker } from './AssemblyPicker';
 import { ItemFields } from './ItemFields';
-import { createBody, emptyValues, itemSchema } from './itemForm';
+import { createBody, emptyValues, itemOption, itemSchema } from './itemForm';
 import { itemPath } from './paths';
 import { useCreateItem } from './queries';
 
@@ -77,10 +77,10 @@ function CreateItemForm({ onClose, items, parent }: Omit<Props, 'open'>) {
             control={form.control}
             name="parentId"
             render={({ field }) => (
-              <AssemblyPicker
+              <Picker
                 label={t('parent')}
-                assemblies={assemblies}
-                value={field.value}
+                options={assemblies.map(itemOption)}
+                defaultValue={field.value}
                 onChange={(id) => {
                   field.onChange(id);
                   // A source sits under the same assembly as its parts.

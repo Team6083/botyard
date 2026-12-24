@@ -60,6 +60,9 @@ export function patchBody(item: Item, v: ItemValues): ItemUpdate {
   return patch;
 }
 
+/** An item as a choice in a picker. */
+export const itemOption = (item: Item) => ({ value: item.id, label: `${item.partNumber} ${item.name}` });
+
 /** A revision the way exported files carry it: 3 -> R03. */
 export function revisionText(revision: number): string {
   return `R${String(revision).padStart(2, '0')}`;

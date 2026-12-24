@@ -1,14 +1,25 @@
 {
-  "app": { "name": "botyard" },
-  "language": { "en": "English", "zh-TW": "繁體中文" },
+  "app": {
+    "name": "botyard"
+  },
+  "language": {
+    "en": "English",
+    "zh-TW": "繁體中文"
+  },
   "auth": {
     "loading": "Loading…",
     "signOut": "Sign out",
     "signInAgain": "Sign in again",
     "unknownUser": "Signed in",
     "unreachable": "The sign-in service cannot be reached. Try again later.",
-    "failed": { "title": "Sign-in failed", "body": "The sign-in could not be completed. Go back and try again." },
-    "rejected": { "title": "Your sign-in was not accepted", "body": "You signed in, but the server refused it. This is usually a setup problem: please tell an admin." }
+    "failed": {
+      "title": "Sign-in failed",
+      "body": "The sign-in could not be completed. Go back and try again."
+    },
+    "rejected": {
+      "title": "Your sign-in was not accepted",
+      "body": "You signed in, but the server refused it. This is usually a setup problem: please tell an admin."
+    }
   },
   "actions": {
     "save": "Save",
@@ -17,7 +28,10 @@
     "home": "Go home",
     "retry": "Try again",
     "loadLatest": "Load latest",
-    "copy": "Copy {{what}}"
+    "copy": "Copy {{what}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "add": "Add"
   },
   "fieldCodes": {
     "required": "This field is required.",
@@ -39,7 +53,14 @@
     "has_active_children": "This assembly still has active items. Mark them obsolete or move them first.",
     "parent_obsolete": "Its parent assembly is obsolete. Restore that first.",
     "top_assembly_immutable": "The top-level assembly cannot be moved or marked obsolete.",
-    "bom_conflict": "Moving it would break these BOM lines. Remove them first."
+    "bom_conflict": "Moving it would break these BOM lines. Remove them first.",
+    "upstream_unavailable": "Partbook is temporarily unavailable. Everything else still works.",
+    "upstream_timeout": "Partbook is temporarily unavailable. Everything else still works.",
+    "outside_subtree": "An assembly can only use parts and assemblies below it.",
+    "line_exists": "This assembly already uses it. Change the quantity instead.",
+    "custom_part_linked": "This part is linked to partbook, so it can no longer be changed or added.",
+    "rule_exists": "There is already a rule for this. Change that one instead.",
+    "release_blocked": "The BOM has problems and was not released. Fix these first:"
   },
   "copied": "Copied {{what}}",
   "copyFailed": "Could not copy. Select the text and copy it yourself.",
@@ -48,5 +69,10 @@
     "title": "Not found",
     "body": "This page does not exist, or you may not see it."
   },
-  "routeError": { "title": "Something went wrong", "body": "Reload the page and try again." }
+  "routeError": {
+    "title": "Something went wrong",
+    "body": "Reload the page and try again."
+  },
+  "loadFailed": "Could not load the latest data. Try again.",
+  "signInForName": "Sign in to see the name"
 }

@@ -22,7 +22,13 @@
           "description": "part-numbers server admin (ADMIN_ROLES=part-numbers-api:admin)"
         }
       ]
-    }
+    },
+    "realm": [
+      {
+        "name": "partbook-maintainer",
+        "description": "partbook maintainer (MAINTAINER_ROLES)"
+      }
+    ]
   },
   "clients": [
     {
@@ -82,6 +88,56 @@
             "access.token.claim": "true",
             "id.token.claim": "false",
             "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "part-numbers-svc",
+      "name": "Service account part-numbers reads partbook with",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "e2e-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "partbook-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "partbook-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "e2e-seed",
+      "name": "Fills partbook with test data",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "e2e-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "partbook-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "partbook-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
           }
         }
       ]
@@ -155,6 +211,14 @@
           "value": "e2e-password",
           "temporary": false
         }
+      ]
+    },
+    {
+      "username": "service-account-e2e-seed",
+      "enabled": true,
+      "serviceAccountClientId": "e2e-seed",
+      "realmRoles": [
+        "partbook-maintainer"
       ]
     }
   ],

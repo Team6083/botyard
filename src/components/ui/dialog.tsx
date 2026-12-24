@@ -1,5 +1,5 @@
-import { Button, CloseButton, Dialog, Portal, useBreakpointValue } from '@chakra-ui/react';
-import type { ReactNode } from 'react';
+import { Button, CloseButton, Dialog, Portal, Stack, useBreakpointValue } from '@chakra-ui/react';
+import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Size = 'sm' | 'md' | 'lg' | 'xl';
@@ -68,5 +68,36 @@ export function DialogFooter({ children }: { children?: ReactNode }) {
       </Dialog.ActionTrigger>
       {children}
     </Dialog.Footer>
+  );
+}
+
+interface DialogFormProps {
+  onSubmit: (e: FormEvent) => unknown;
+  submitLabel: ReactNode;
+  pending: boolean;
+  /** Nothing may be saved now, e.g. until the latest data is loaded. */
+  locked?: boolean;
+  /** The action destroys something. */
+  danger?: boolean;
+  children: ReactNode;
+}
+
+/** The body and the actions of a dialog that saves something. */
+export function DialogForm({ onSubmit, submitLabel, pending, locked, danger, children }: DialogFormProps) {
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onSubmit(e);
+      }}
+    >
+      <Dialog.Body>
+        <Stack gap="4">{children}</Stack>
+      </Dialog.Body>
+      <DialogFooter>
+        <Button size="sm" type="submit" loading={pending} disabled={locked} colorPalette={danger ? 'red' : undefined}>{submitLabel}</Button>
+      </DialogFooter>
+    </form>
   );
 }

@@ -9,9 +9,9 @@ import type { BomConflictLine, Item } from '../../api/part-numbers/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { AppDialog, DialogFooter } from '../../components/ui/dialog';
 import { useServerFieldErrors } from '../../components/ui/form';
-import { AssemblyPicker } from './AssemblyPicker';
+import { Picker } from '../../components/ui/picker';
 import { ItemFields } from './ItemFields';
-import { itemSchema, patchBody, valuesOf } from './itemForm';
+import { itemOption, itemSchema, patchBody, valuesOf } from './itemForm';
 import { useSetObsolete, useUpdateItem } from './queries';
 import { subtreeIds } from './tree';
 import { useItemBase } from './useItemBase';
@@ -102,7 +102,7 @@ function MoveItemForm({ item, items, onClose }: Omit<Props, 'open'>) {
       <Dialog.Body>
         <Stack gap="4">
           {parent && <Text>{t('moveFrom', { name: `${parent.partNumber} ${parent.name}` })}</Text>}
-          <AssemblyPicker label={t('newParent')} assemblies={targets} value={parentId} onChange={setParentId} />
+          <Picker label={t('newParent')} options={targets.map(itemOption)} onChange={setParentId} />
           <Text color="fg.muted">{t('moveHelp')}</Text>
           <ErrorAlert error={move.error} onLoadLatest={loadLatest} loadingLatest={loading}>
             <BlockedBy error={move.error} items={items} />

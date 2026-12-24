@@ -7,9 +7,9 @@ import { WEB_URL } from './e2e/support/env';
  */
 export default defineConfig({
   testDir: './e2e',
-  // One worker: the tests share users and build on each other's server state.
-  workers: 1,
-  fullyParallel: false,
+  // Every test makes its own data, so they can run side by side. They share users, but not sessions.
+  workers: process.env.CI ? 2 : 4,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 60_000,

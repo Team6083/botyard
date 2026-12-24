@@ -11,7 +11,9 @@ set -eu
 cd "$(dirname "$0")/.."
 E2E_COMMIT="${E2E_COMMIT:-$(git rev-parse HEAD)}"
 PART_NUMBERS_IMAGE="${PART_NUMBERS_IMAGE:-ghcr.io/team6083/part-numbers:sha-$(node -p "require('./package.json').config.partNumbersOpenapi.slice(0, 7)")}"
-export PART_NUMBERS_IMAGE
+# Any partbook with GET /categories does; pinned so that a run is repeatable.
+PARTBOOK_IMAGE="${PARTBOOK_IMAGE:-ghcr.io/team6083/partbook:sha-94a07ca}"
+export PART_NUMBERS_IMAGE PARTBOOK_IMAGE
 
 compose() {
   docker compose -f e2e/docker-compose.yml "$@"

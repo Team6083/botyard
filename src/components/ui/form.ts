@@ -13,6 +13,15 @@ import { fieldIssues, type FieldIssue } from '../../api/errors';
 export const requiredText = (max: number) => z.string().trim().min(1, 'common:fieldCodes.required').max(max, 'common:fieldCodes.too_long');
 export const optionalText = (max: number) => z.string().trim().max(max, 'common:fieldCodes.too_long');
 
+const inRange = (min: number, max: number) => (v: string) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max;
+
+/** A whole number typed as text. */
+export const wholeNumber = (min: number, max: number) =>
+  z.string().trim().min(1, 'common:fieldCodes.required').refine((v) => !v || inRange(min, max)(v), 'common:fieldCodes.out_of_range');
+/** The same, or nothing. */
+export const optionalWholeNumber = (min: number, max: number) =>
+  z.string().trim().refine((v) => !v || inRange(min, max)(v), 'common:fieldCodes.out_of_range');
+
 export function useFieldError() {
   const { t } = useTranslation();
   return (e: { message?: string } | undefined) => (e?.message ? t(e.message) : undefined);

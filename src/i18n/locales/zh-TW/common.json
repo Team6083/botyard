@@ -1,14 +1,25 @@
 {
-  "app": { "name": "botyard" },
-  "language": { "en": "English", "zh-TW": "繁體中文" },
+  "app": {
+    "name": "botyard"
+  },
+  "language": {
+    "en": "English",
+    "zh-TW": "繁體中文"
+  },
   "auth": {
     "loading": "載入中…",
     "signOut": "登出",
     "signInAgain": "重新登入",
     "unknownUser": "已登入",
     "unreachable": "連不上登入服務，請稍後再試。",
-    "failed": { "title": "登入失敗", "body": "登入沒有完成，請回首頁再試一次。" },
-    "rejected": { "title": "登入沒有被接受", "body": "你已經登入，但伺服器拒絕了。通常是設定有問題，請通知 admin。" }
+    "failed": {
+      "title": "登入失敗",
+      "body": "登入沒有完成，請回首頁再試一次。"
+    },
+    "rejected": {
+      "title": "登入沒有被接受",
+      "body": "你已經登入，但伺服器拒絕了。通常是設定有問題，請通知 admin。"
+    }
   },
   "actions": {
     "save": "儲存",
@@ -17,7 +28,10 @@
     "home": "回首頁",
     "retry": "重試",
     "loadLatest": "載入最新內容",
-    "copy": "複製{{what}}"
+    "copy": "複製{{what}}",
+    "edit": "編輯",
+    "delete": "刪除",
+    "add": "新增"
   },
   "fieldCodes": {
     "required": "此欄位為必填。",
@@ -39,7 +53,14 @@
     "has_active_children": "這個組合件底下還有使用中的項目，請先作廢或移走它們。",
     "parent_obsolete": "它的父組合件已作廢，請先復原父組合件。",
     "top_assembly_immutable": "頂層組合件不能移動或作廢。",
-    "bom_conflict": "移動後，下列用料行會不合規則，請先移除它們。"
+    "bom_conflict": "移動後，下列用料行會不合規則，請先移除它們。",
+    "upstream_unavailable": "partbook 暫時無法使用，其他功能照常。",
+    "upstream_timeout": "partbook 暫時無法使用，其他功能照常。",
+    "outside_subtree": "組合件只能使用自己底下的零件和組合件。",
+    "line_exists": "這個組合件已經用了它，請改數量。",
+    "custom_part_linked": "這個外購件已連結到 partbook，不能再修改或加入。",
+    "rule_exists": "已經有這條規則，請直接修改原本的。",
+    "release_blocked": "BOM 還有問題，沒有發布。請先處理："
   },
   "copied": "已複製{{what}}",
   "copyFailed": "無法複製，請自行選取文字複製。",
@@ -48,5 +69,10 @@
     "title": "找不到",
     "body": "這個頁面不存在，或你沒有權限看。"
   },
-  "routeError": { "title": "發生錯誤", "body": "請重新載入頁面再試一次。" }
+  "routeError": {
+    "title": "發生錯誤",
+    "body": "請重新載入頁面再試一次。"
+  },
+  "loadFailed": "無法載入最新內容，請再試一次。",
+  "signInForName": "登入後可查看名稱"
 }

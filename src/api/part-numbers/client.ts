@@ -13,6 +13,19 @@ export type ItemCreate = Schemas['ItemCreate'];
 export type ItemUpdate = Schemas['ItemUpdate'];
 export type Material = Schemas['Material'];
 export type BomConflictLine = Schemas['BomConflictLine'];
+export type BomDraft = Schemas['BomDraft'];
+export type BomProblem = Schemas['BomProblem'];
+export type BomChildKind = Schemas['BomChildKind'];
+export type BomLine = Schemas['BomLine'];
+export type BomTotals = Schemas['BomTotals'];
+export type BomTotalsItem = Schemas['BomTotalsItem'];
+export type BomTotalsPurchased = Schemas['BomTotalsPurchased'];
+export type BomOverride = Schemas['BomOverride'];
+export type BomRelease = Schemas['BomRelease'];
+export type BomReleaseSummary = Schemas['BomReleaseSummary'];
+export type CustomPart = Schemas['CustomPart'];
+export type SpareRule = Schemas['SpareRule'];
+export type PartbookCategory = Schemas['PartbookCategory'];
 
 export type PartNumbersClient = Client<paths>;
 
