@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppFrame } from './components/AppFrame';
 import { BASE_PATH } from './config';
-import { HomePage } from './pages/HomePage';
+import { moduleRoutes } from './modules';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 /** Errors thrown while rendering a page stay inside the frame instead of replacing the app. */
@@ -20,7 +20,7 @@ export const routes: RouteObject[] = [
       {
         errorElement: <RouteError />,
         children: [
-          { path: '/', element: <HomePage /> },
+          ...moduleRoutes,
           { path: '*', element: <NotFoundPage /> },
         ],
       },

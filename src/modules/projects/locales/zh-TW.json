@@ -1,0 +1,11 @@
+{
+  "nav": "專案",
+  "name": "名稱",
+  "prefix": "編號前綴",
+  "openOrg": "開啟組織{{name}}",
+  "visibility": { "label": "可見性", "private": "私有", "internal": "內部", "public": "公開" },
+  "search": { "label": "用零件編號查詢", "placeholder": "例如 ab-26-P-0401", "submit": "查詢" },
+  "signIn": { "title": "登入後可以看到你的專案", "body": "沒有登入時，可以用連結或零件編號開啟公開的專案。" },
+  "none": { "title": "還沒有專案", "body": "請專案的 admin 給你權限。" },
+  "noneInOrg": "這個組織還沒有專案"
+}

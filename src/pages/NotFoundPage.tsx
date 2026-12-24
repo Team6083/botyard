@@ -11,7 +11,7 @@ export function NotFoundPage() {
       description={t('notFound.body')}
       actions={
         <Button size="sm" asChild>
-          <Link to="/">{t('notFound.home')}</Link>
+          <Link to="/">{t('actions.home')}</Link>
         </Button>
       }
     />

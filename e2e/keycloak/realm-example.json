@@ -1,0 +1,171 @@
+{
+  "realm": "example",
+  "displayName": "botyard-web e2e",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "client": {
+      "part-numbers-api": [
+        {
+          "name": "user",
+          "description": "May use part-numbers (ALLOWED_ROLES=part-numbers-api:user)"
+        },
+        {
+          "name": "admin",
+          "description": "part-numbers server admin (ADMIN_ROLES=part-numbers-api:admin)"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "part-numbers-api",
+      "name": "part-numbers API (audience and client roles only)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": []
+    },
+    {
+      "clientId": "botyard-web",
+      "name": "botyard-web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://localhost:28173/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:28173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:28173/",
+        "use.refresh.tokens": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "part-numbers-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "part-numbers-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "part-numbers-api": [
+      {
+        "client": "botyard-web",
+        "roles": [
+          "user",
+          "admin"
+        ]
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "ada",
+      "email": "ada@example.org",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-password",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "part-numbers-api": [
+          "admin"
+        ]
+      }
+    },
+    {
+      "username": "eva",
+      "email": "eva@example.org",
+      "emailVerified": true,
+      "firstName": "Eva",
+      "lastName": "Editor",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-password",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "part-numbers-api": [
+          "user"
+        ]
+      },
+      "groups": [
+        "/robotics/mech"
+      ]
+    },
+    {
+      "username": "nora",
+      "email": "nora@example.org",
+      "emailVerified": true,
+      "firstName": "Nora",
+      "lastName": "Norole",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-password",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "robotics",
+      "subGroups": [
+        {
+          "name": "mech"
+        }
+      ]
+    }
+  ]
+}

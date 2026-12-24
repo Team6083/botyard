@@ -1,15 +1,24 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { detectLanguage, isLanguage, type Language } from './detect';
-import enCommon from './locales/en/common.json';
-import zhCommon from './locales/zh-TW/common.json';
 
 export { SUPPORTED_LANGUAGES, type Language } from './detect';
 
-export const resources = {
-  en: { common: enCommon },
-  'zh-TW': { common: zhCommon },
-} as const;
+type Texts = Record<string, unknown>;
+const shared = import.meta.glob<Texts>('./locales/*/common.json', { eager: true, import: 'default' });
+const byModule = import.meta.glob<Texts>('../modules/*/locales/*.json', { eager: true, import: 'default' });
+
+/** The texts of one language: `common`, and one namespace per module, named after its folder. */
+function textsOf(lang: Language): Record<string, Texts> {
+  const out: Record<string, Texts> = { common: shared[`./locales/${lang}/common.json`]! };
+  for (const [file, texts] of Object.entries(byModule)) {
+    const [, module, language] = /modules\/([^/]+)\/locales\/(.+)\.json$/.exec(file)!;
+    if (language === lang) out[module!] = texts;
+  }
+  return out;
+}
+
+export const resources = { en: textsOf('en'), 'zh-TW': textsOf('zh-TW') };
 
 /** Where the language the user picked is kept (a preference, not a credential). */
 export const LANGUAGE_KEY = 'botyard.language';

@@ -1,0 +1,11 @@
+{
+  "nav": "Projects",
+  "name": "Name",
+  "prefix": "Prefix",
+  "openOrg": "Open organization {{name}}",
+  "visibility": { "label": "Visibility", "private": "Private", "internal": "Internal", "public": "Public" },
+  "search": { "label": "Find by part number", "placeholder": "e.g. ab-26-P-0401", "submit": "Find" },
+  "signIn": { "title": "Sign in to see your projects", "body": "Without signing in you can open public projects from a link or a part number." },
+  "none": { "title": "No projects yet", "body": "Ask a project admin to give you access." },
+  "noneInOrg": "No projects in this organization"
+}

@@ -20,3 +20,5 @@ src/api/*/schema.d.ts
 # Playwright output
 playwright-report/
 test-results/
+e2e/.auth/
+e2e/screenshots/

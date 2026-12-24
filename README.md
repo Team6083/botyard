@@ -2,7 +2,7 @@
 
 The web front end of the botyard platform: a static single-page app (React, Vite, Chakra UI) that signs users in with OIDC and calls backend APIs directly from the browser. It serves no API of its own.
 
-The first phase covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers). The project is set up; its pages and sign-in are not built yet.
+The first phase covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers). Sign-in, the project list and the item pages work; bills of materials and administration are not built yet.
 
 ## Setup
 
@@ -24,7 +24,14 @@ Edit `public/config.json` (git-ignored) to point at your part-numbers service an
 | `npm run build` | Typecheck and production build into `dist/` |
 | `npm run build:cloudflare` | `build`, then writes `dist/config.json`, `dist/_headers` and `wrangler.generated.jsonc` from `APP_CONFIG` |
 | `npm run typecheck`, `npm run lint`, `npm test` | The checks CI runs |
+| `npm run e2e:ci` | Starts Keycloak, MongoDB and part-numbers in Docker, runs the Playwright tests in `e2e/`, stops everything. `e2e:up`, `e2e` and `e2e:down` do the steps one by one |
 | `npm run gen:api` | Downloads the pinned OpenAPI file and generates the types (also runs on install, dev and build) |
+
+## Structure
+
+- `src/modules/<name>/` is one area of the app. Its `index.tsx` declares the navigation entries, routes and project tabs it adds (`src/modules/types.ts`), and its texts are in `locales/`. A new area is a new folder plus one line in `src/modules/index.tsx`.
+- `src/api/` holds the fetch that adds the token and turns failures into errors, and one client per backend.
+- `src/auth/` holds sign-in. Signing in is optional: anonymous visitors can read public projects.
 
 ## Deployment
 

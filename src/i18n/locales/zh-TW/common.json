@@ -1,14 +1,52 @@
 {
   "app": { "name": "botyard" },
   "language": { "en": "English", "zh-TW": "繁體中文" },
-  "home": {
-    "title": "botyard",
-    "body": "專案已初始化，畫面還沒開始做。"
+  "auth": {
+    "loading": "載入中…",
+    "signOut": "登出",
+    "signInAgain": "重新登入",
+    "unknownUser": "已登入",
+    "unreachable": "連不上登入服務，請稍後再試。",
+    "failed": { "title": "登入失敗", "body": "登入沒有完成，請回首頁再試一次。" },
+    "rejected": { "title": "登入沒有被接受", "body": "你已經登入，但伺服器拒絕了。通常是設定有問題，請通知 admin。" }
   },
+  "actions": {
+    "save": "儲存",
+    "cancel": "取消",
+    "close": "關閉",
+    "home": "回首頁",
+    "retry": "重試",
+    "loadLatest": "載入最新內容",
+    "copy": "複製{{what}}"
+  },
+  "fieldCodes": {
+    "required": "此欄位為必填。",
+    "invalid": "這個值無效。",
+    "too_long": "內容過長。",
+    "too_short": "內容過短。",
+    "out_of_range": "超出可用的範圍。",
+    "surrounding_whitespace": "請刪除開頭或結尾的空白。",
+    "not_found": "找不到這個項目。",
+    "duplicate": "已經有人使用。",
+    "unknown_field": "不認得這個欄位。"
+  },
+  "errors": {
+    "version_conflict": "這筆資料被別人改過了，請先載入最新內容再儲存。",
+    "busy": "剛好有其他人在修改這個專案，請再試一次。",
+    "if_match_required": "程式發生錯誤，請回報這個問題。",
+    "numbers_exhausted": "這裡的編號已經用完了。",
+    "invalid_parent": "不能放在那裡：組合件已作廢、位於這個組合件底下，或會拆開零件與它的來源。",
+    "has_active_children": "這個組合件底下還有使用中的項目，請先作廢或移走它們。",
+    "parent_obsolete": "它的父組合件已作廢，請先復原父組合件。",
+    "top_assembly_immutable": "頂層組合件不能移動或作廢。",
+    "bom_conflict": "移動後，下列用料行會不合規則，請先移除它們。"
+  },
+  "copied": "已複製{{what}}",
+  "copyFailed": "無法複製，請自行選取文字複製。",
+  "noMatches": "沒有符合的項目",
   "notFound": {
-    "title": "找不到頁面",
-    "body": "這個頁面不存在，或已經移走。",
-    "home": "回首頁"
+    "title": "找不到",
+    "body": "這個頁面不存在，或你沒有權限看。"
   },
   "routeError": { "title": "發生錯誤", "body": "請重新載入頁面再試一次。" }
 }

@@ -1,0 +1,11 @@
+{
+  "orgName": "Example Robotics Club",
+  "apis": {
+    "partNumbers": { "baseUrl": "http://localhost:28080" }
+  },
+  "oidc": {
+    "authority": "http://keycloak:28180/realms/example",
+    "clientId": "botyard-web",
+    "scope": "openid profile email"
+  }
+}

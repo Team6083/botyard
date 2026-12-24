@@ -1,8 +1,12 @@
-import { AppCommitProvider, AppShell, BuildInfo, useFrontendOutdated } from '@team6083/ui';
+import { AccountMenu, AppCommitProvider, AppShell, BuildInfo, LanguageMenu, SignInButton, SignOutMenuItem, useFrontendOutdated, type NavLink } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
+import { useSession } from '../auth/useSession';
 import { useRuntimeConfig, withBase } from '../config';
+import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
+import { useChangeLanguage } from '../i18n/useLanguage';
+import { modules } from '../modules';
 
 const renderLink = (href: string, children: ReactNode) => <Link to={href}>{children}</Link>;
 
@@ -10,18 +14,46 @@ const renderLink = (href: string, children: ReactNode) => <Link to={href}>{child
 export function AppFrame() {
   const { t } = useTranslation();
   const { orgName } = useRuntimeConfig();
+  const { pathname } = useLocation();
   const frontendOutdated = useFrontendOutdated({ buildCommit: __APP_COMMIT__, url: withBase('/version.json') });
+  const nav = modules
+    .flatMap((m) => m.nav ?? [])
+    .map((e): NavLink => ({
+      href: e.href,
+      label: t(e.label),
+      icon: e.icon,
+      active: pathname === e.href || (e.prefixes ?? []).some((p) => pathname.startsWith(`${p}/`)),
+    }));
   return (
     <AppCommitProvider buildCommit={null} frontendOutdated={frontendOutdated}>
       <AppShell
+        width="wide"
         appName={t('app.name')}
         orgName={orgName}
-        nav={[]}
+        nav={nav}
         renderLink={renderLink}
+        account={<Account />}
         buildInfo={<BuildInfo name={t('app.name')} commit={__APP_COMMIT__ === 'unknown' ? null : __APP_COMMIT__} builtAt={__APP_BUILT_AT__} />}
       >
         <Outlet />
       </AppShell>
     </AppCommitProvider>
+  );
+}
+
+function Account() {
+  const { t, i18n } = useTranslation();
+  const { user, signIn, signOut } = useSession();
+  const { change } = useChangeLanguage();
+  if (!user) return <SignInButton onClick={signIn} />;
+  return (
+    <AccountMenu name={user.name ?? user.email ?? t('auth.unknownUser')} detail={user.email}>
+      <LanguageMenu
+        languages={SUPPORTED_LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
+        value={i18n.resolvedLanguage ?? 'en'}
+        onChange={(value) => change(value as Language)}
+      />
+      <SignOutMenuItem onSelect={signOut} />
+    </AccountMenu>
   );
 }
