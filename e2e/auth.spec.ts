@@ -50,3 +50,24 @@ test('a user without any role sees the no-access page', async ({ page }) => {
   await signIn(page, 'nora');
   await expect(page.getByRole('main').getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
+
+test('a new tab signs in with the existing Keycloak session and keeps the original route', async ({ page, context }) => {
+  await signIn(page, 'eva');
+  const tab = await context.newPage();
+  await tab.goto('/?from=portal#projects');
+  await expect(tab.getByRole('button', { name: 'Eva Editor' })).toBeVisible();
+  await expect(tab).toHaveURL('/?from=portal#projects');
+});
+
+test('a tab without SSO checks only once and stays anonymous', async ({ page }) => {
+  let checks = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).searchParams.get('prompt') === 'none') checks++;
+  });
+  await page.goto('/?from=portal#projects');
+  await expect(page.getByText('Sign in to see your projects')).toBeVisible();
+  await expect(page).toHaveURL('/?from=portal#projects');
+  await page.reload();
+  await expect(page.getByText('Sign in to see your projects')).toBeVisible();
+  expect(checks).toBe(1);
+});

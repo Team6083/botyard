@@ -1,9 +1,10 @@
-import { UserManager, WebStorageStateStore, type SigninSilentArgs, type User } from 'oidc-client-ts';
+import { ErrorResponse, UserManager, WebStorageStateStore, type SigninSilentArgs, type User } from 'oidc-client-ts';
 import { BASE_PATH, withBase, type AppConfig } from '../config';
 
 /** Carried through the OIDC `state` so the callback can return to where sign-in started. */
 export interface SigninState {
   returnTo: string;
+  automatic?: boolean;
 }
 
 /** Router path of the OIDC callback, relative to the base path. */
@@ -68,4 +69,13 @@ export function returnToFromState(state: unknown, base = BASE_PATH): string {
   if (typeof value !== 'string' || !value.startsWith(root) || value.startsWith('//') || value.includes('\\')) return root;
   if (value.split(/[?#]/, 1)[0] === withBase(CALLBACK_PATH, base)) return root;
   return value;
+}
+
+const interactionErrors = new Set(['login_required', 'interaction_required', 'consent_required', 'account_selection_required']);
+
+/** Only an automatic attempt may return to anonymous browsing without showing an error. */
+export function anonymousReturnPath(error: unknown): string | undefined {
+  if (!(error instanceof ErrorResponse) || !interactionErrors.has(error.error ?? '')) return;
+  const state = error.state as Partial<SigninState> | undefined;
+  if (state?.automatic === true) return returnToFromState(state);
 }

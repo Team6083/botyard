@@ -1,11 +1,11 @@
 import { Button, Code, Spinner } from '@chakra-ui/react';
 import { StatusPage } from '@team6083/ui';
 import type { UserManager } from 'oidc-client-ts';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from 'react-oidc-context';
 import { withBase } from '../config';
-import { isCallbackPath, returnToFromState } from './oidc';
+import { anonymousReturnPath, currentRoute, isCallbackPath, returnToFromState } from './oidc';
 import type { Session } from './session';
 import { SessionContext } from './useSession';
 
@@ -31,12 +31,30 @@ export function AppAuth({ manager, session, children }: { manager: UserManager; 
   );
 }
 
+const autoSignInKey = 'botyard.autoSignIn';
+
 function Gate({ session, children }: { session: Session; children: ReactNode }) {
   const { t } = useTranslation();
   const auth = useAuth();
   const rejected = useSyncExternalStore(session.subscribe, session.isRejected);
 
-  if (auth.isLoading && !auth.activeNavigator) {
+  const fallback = auth.error?.source === 'signinCallback' ? anonymousReturnPath(auth.error.innerError) : undefined;
+  const shouldTry = !auth.isLoading && !auth.activeNavigator && !auth.isAuthenticated && !auth.error &&
+    !rejected && !isCallbackPath() && !sessionStorage.getItem(autoSignInKey);
+
+  useEffect(() => {
+    if (fallback) {
+      window.location.replace(fallback);
+      return;
+    }
+    // Mark the tab before navigating, including when React replays effects in Strict Mode.
+    if (auth.isAuthenticated || (shouldTry && !sessionStorage.getItem(autoSignInKey))) {
+      sessionStorage.setItem(autoSignInKey, '1');
+      if (shouldTry) void auth.signinRedirect({ prompt: 'none', state: { automatic: true, returnTo: currentRoute() } });
+    }
+  }, [auth, fallback, shouldTry]);
+
+  if (fallback || shouldTry || auth.activeNavigator === 'signinRedirect' || (auth.isLoading && !auth.activeNavigator)) {
     return <StatusPage minH="100vh" icon={<Spinner />} title={t('auth.loading')} />;
   }
   if (auth.error?.source === 'signinCallback') {
