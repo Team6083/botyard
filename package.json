@@ -25,7 +25,7 @@
     "e2e:ci": "sh e2e/env.sh ci"
   },
   "config": {
-    "partNumbersOpenapi": "4444122f13d9afbabdec8618c0055bed51f36c1a"
+    "partNumbersOpenapi": "7c8c314acf34c6e37ce10e74b186529355658613"
   },
   "overrides": {
     "openapi-typescript": {

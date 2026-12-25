@@ -28,7 +28,12 @@ it('writes items without a material or revision', () => {
 });
 it('writes the link and note of custom parts for a release only', () => {
   const purchased = [{ kind: 'custom', id: 'c', name: 'Bearing', brand: 'NSK', model: '608', total: 1, spares: 0, required: 1, spareSource: 'none' }] as unknown as BomTotals['purchased'];
-  expect(lines(purchasedCsv(t, purchased))[1]).toBe('Bearing,NSK,608,Custom,1,0,1');
+  expect(lines(purchasedCsv(t, purchased))[1]).toBe('Bearing,NSK / 608,Custom,1,0,1');
   const details = [{ kind: 'custom' as const, id: 'c', name: 'Bearing', brand: 'NSK', model: '608', url: 'https://example.org/608', note: 'Sealed' }];
-  expect(lines(purchasedCsv(t, purchased, details))[1]).toBe('Bearing,NSK,608,Custom,1,0,1,https://example.org/608,Sealed');
+  expect(lines(purchasedCsv(t, purchased, details))[1]).toBe('Bearing,NSK / 608,Custom,1,0,1,https://example.org/608,Sealed');
+});
+it('writes everyone who makes a part into one cell, so that a part stays one row', () => {
+  const part = { manufacturerParts: [{ company: 'NSK', mpn: '608' }, { company: 'SKF', mpn: '608-2Z' }] };
+  const purchased = [{ kind: 'partbook', id: 'x', name: 'Bearing', part, total: 1, spares: 0, required: 1, spareSource: 'none' }] as unknown as BomTotals['purchased'];
+  expect(lines(purchasedCsv(t, purchased)).slice(0, 2)).toEqual(['Name,Brand and model,Type,Total,Spares,Required', 'Bearing,NSK / 608; SKF / 608-2Z,COTs,1,0,1']);
 });

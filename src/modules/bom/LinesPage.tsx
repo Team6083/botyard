@@ -17,7 +17,8 @@ import { useCan, useProject } from '../projects/useProject';
 import { AddLineDialog } from './AddLineDialog';
 import { AssemblyNav } from './AssemblyNav';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
-import { ChildName, makerText, useChildName } from './LineChild';
+import { ChildName, useChildName } from './LineChild';
+import { Makers } from './PartDetails';
 import { useBomMutation, useBomQueries } from './queries';
 import { unusedItems } from './unused';
 
@@ -108,7 +109,7 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
     {
       key: 'number',
       header: t('numberOrModel'),
-      cell: (l) => (l.child.partNumber ? <CopyText value={l.child.partNumber} label={t('parts:partNumber')} /> : makerText(l.child)),
+      cell: (l) => (l.child.partNumber ? <CopyText value={l.child.partNumber} label={t('parts:partNumber')} /> : <Makers child={l.child} />),
     },
     {
       key: 'quantity',

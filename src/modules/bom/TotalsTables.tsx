@@ -7,7 +7,8 @@ import type { BomRelease, BomTotals, BomTotalsItem, BomTotalsPurchased } from '.
 import { CopyText } from '../../components/CopyText';
 import { revisionText } from '../parts/itemForm';
 import { downloadCsv, itemsCsv, purchasedCsv } from './csv';
-import { ChildName, makerText } from './LineChild';
+import { ChildName } from './LineChild';
+import { Makers } from './PartDetails';
 
 interface Props {
   totals: BomTotals;
@@ -76,7 +77,7 @@ export function TotalsTables({ totals, exportName, purchasedDetails, overrides =
   ];
   const purchasedColumns: DataColumn<BomTotalsPurchased>[] = [
     { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind={r.kind} child={r} /> },
-    { key: 'maker', header: t('maker'), cell: (r) => makerText(r) },
+    { key: 'maker', header: t('maker'), cell: (r) => <Makers child={r} /> },
     ...numbers,
   ];
   return (

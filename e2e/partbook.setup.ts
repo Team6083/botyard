@@ -10,6 +10,10 @@ setup('seed partbook', async ({ request }) => {
   const headers = { Authorization: `Bearer ${access_token}` };
   const { items } = (await (await request.get(`${PARTBOOK_URL}/categories`, { headers })).json()) as { items: unknown[] };
   if (items.length > 0) return;
+  const put = async (path: string, version: number, data: unknown) => {
+    const res = await request.put(`${PARTBOOK_URL}${path}`, { headers: { ...headers, 'If-Match': `"${version}"` }, data });
+    expect(res.status(), `${path}: ${await res.text()}`).toBe(200);
+  };
   const create = async (path: string, data: unknown) => {
     const res = await request.post(`${PARTBOOK_URL}${path}`, { headers, data });
     expect(res.status(), `${path}: ${await res.text()}`).toBe(201);
@@ -17,7 +21,13 @@ setup('seed partbook', async ({ request }) => {
   };
   const hardware = await create('/categories', { name: 'Hardware' });
   const bearings = await create('/categories', { name: 'Bearings', parentId: hardware });
-  const part = await create('/parts', { name: 'Ball bearing 608', categoryId: bearings });
+  const bore = await create('/parameter-templates', { name: 'Bore', type: 'number', unit: 'mm' });
+  await put(`/categories/${bearings}/parameters`, 1, { parameters: [{ templateId: bore, required: false }] });
+  const part = await create('/parts', { name: 'Ball bearing 608', categoryId: bearings, parameters: [{ templateId: bore, value: '8', unit: 'mm' }] });
   const companyId = await create('/companies', { name: 'Example Bearings', isManufacturer: true });
-  await create(`/parts/${part}/manufacturer-parts`, { companyId, mpn: 'EB-608' });
+  const manufacturerPartId = await create(`/parts/${part}/manufacturer-parts`, { companyId, mpn: 'EB-608' });
+  const other = await create('/companies', { name: 'Other Bearings', isManufacturer: true });
+  for (const mpn of ['OB-608', 'OB-608-2RS']) await create(`/parts/${part}/manufacturer-parts`, { companyId: other, mpn });
+  const shop = await create('/companies', { name: 'Example Shop', isSupplier: true });
+  await create(`/parts/${part}/supplier-parts`, { companyId: shop, manufacturerPartId, sku: 'SHOP-1', url: 'https://shop.example.org/1', packQuantity: '10' });
 });

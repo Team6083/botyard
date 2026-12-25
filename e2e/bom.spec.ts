@@ -63,6 +63,19 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await addLine(page, 'Part or assembly', 'Part or assembly', 'Wheel', '1');
   await addLine(page, 'Partbook COTs', 'Partbook COTs', 'Ball bearing 608', '3');
   await expect(row(page, 'Ball bearing 608')).toContainText('Example Bearings / EB-608');
+  await expect(row(page, 'Ball bearing 608')).toContainText('Other Bearings / OB-608');
+  await page.getByRole('button', { name: 'Ball bearing 608', exact: true }).click();
+  await expect(dialog(page)).toContainText('Hardware / Bearings');
+  await expect(dialog(page)).toContainText('8 mm');
+  await expect(dialog(page)).toContainText('OB-608-2RS');
+  await expect(dialog(page).getByRole('link', { name: 'SHOP-1' })).toHaveAttribute('href', 'https://shop.example.org/1');
+  await page.screenshot({ path: 'e2e/screenshots/part-details-desktop.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 412, height: 839 });
+  await expect(dialog(page)).toContainText('SHOP-1');
+  await page.screenshot({ path: 'e2e/screenshots/part-details-phone.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await expect(dialog(page)).toHaveCount(0);
   await editCell(page, 'Quantity of Wheel', '2');
   await editCell(page, 'Quantity of Wheel', '1');
   await expectSteadyColumns(page, 'Quantity of Wheel');
@@ -160,7 +173,7 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await page.getByRole('button', { name: 'Export COTs as CSV' }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^AB-.*-BOM-v1-cots\.csv$/);
-  expect(await readFile(await download.path(), 'utf8')).toContain('Ball bearing 608,Example Bearings,EB-608,COTs,20,2,22');
+  expect(await readFile(await download.path(), 'utf8')).toContain('Ball bearing 608,Example Bearings / EB-608; Other Bearings / OB-608; Other Bearings / OB-608-2RS,COTs,20,2,22');
 
   // Anyone can read it without signing in; the names that need a sign-in say so.
   const visitor = await (await browser.newContext()).newPage();

@@ -14,7 +14,7 @@ import { Picker } from '../../components/ui/picker';
 import { SelectField } from '../../components/ui/select';
 import { itemOption } from '../parts/itemForm';
 import { subtreeIds } from '../parts/tree';
-import { makerText } from './LineChild';
+import { makerText } from './maker';
 import { PartbookPicker } from './PartbookPicker';
 import { useBomMutation, useBomQueries } from './queries';
 

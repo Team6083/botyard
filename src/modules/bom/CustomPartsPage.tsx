@@ -1,10 +1,11 @@
-import { Badge, Button, HStack, Link, Stack, Text } from '@chakra-ui/react';
+import { Badge, Button, HStack, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { DataTable, EmptyState, type DataColumn } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuLink, LuPencil, LuPlus, LuShoppingCart } from 'react-icons/lu';
 import type { CustomPart } from '../../api/part-numbers/client';
+import { ExternalLink } from '../../components/ExternalLink';
 import { pageState } from '../../components/PageStates';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { useCan } from '../projects/useProject';
@@ -40,8 +41,7 @@ export function CustomPartsPage() {
     {
       key: 'url',
       header: t('url'),
-      // Only web links; the API checks this too.
-      cell: (p) => /^https?:\/\//i.test(p.url) && <Link href={p.url} target="_blank" rel="noopener noreferrer" variant="underline">{new URL(p.url).hostname}</Link>,
+      cell: (p) => <ExternalLink url={p.url} />,
     },
     { key: 'note', header: t('note'), priority: 'secondary', cell: (p) => p.note && <Text whiteSpace="pre-wrap">{p.note}</Text> },
   ];

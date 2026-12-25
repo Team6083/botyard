@@ -3,11 +3,15 @@ import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BomChildKind, ItemType } from '../../api/part-numbers/client';
 import { RouteAnchor } from '../../components/RouteLinks';
+import type { PartbookDetails } from './maker';
+import { PartDetailsLink } from './PartDetails';
 
 export interface NamedChild {
   name?: string;
   type?: ItemType;
   status?: string;
+  /** Everything about a partbook part, opened from its name. */
+  part?: PartbookDetails;
 }
 
 /** The name of a used thing. A partbook part that was never read has none; its id is never shown. */
@@ -22,13 +26,10 @@ export function ChildName({ kind, child, to, extra }: { kind: BomChildKind; chil
   const name = useChildName()(kind, child);
   return (
     <HStack wrap="wrap">
-      {to ? <RouteAnchor to={to}>{name}</RouteAnchor> : <Text>{name}</Text>}
+      {to ? <RouteAnchor to={to}>{name}</RouteAnchor> : child.part ? <PartDetailsLink part={child.part}>{name}</PartDetailsLink> : <Text>{name}</Text>}
       <Badge variant="outline">{kind !== 'item' ? t(`kindTag.${kind}`) : t(child.type ? `parts:typeTag.${child.type}` : 'kind.item')}</Badge>
       {child.status && child.status !== 'active' && <Badge colorPalette={child.status === 'inactive' ? 'orange' : 'red'}>{t(`status.${child.status}`)}</Badge>}
       {extra}
     </HStack>
   );
 }
-
-/** Brand and model on one line: "AndyMark / am-0255". */
-export const makerText = (p: { brand?: string; model?: string }) => [p.brand, p.model].filter(Boolean).join(' / ');

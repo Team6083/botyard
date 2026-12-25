@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { BomRelease, BomTotals } from '../../api/part-numbers/client';
 import { revisionText } from '../parts/itemForm';
+import { makers } from './maker';
 
 type Cell = string | number | null | undefined;
 
@@ -23,13 +24,13 @@ export function itemsCsv(t: TFunction<'bom'>, items: BomTotals['items']): string
   ]);
 }
 
-/** `details`: the purchased parts of a release's snapshot, which have the link and note of custom ones. */
+/** One row for each part, so that the quantities add up: everyone who makes it is in one cell. `details`: the purchased parts of a release's snapshot, which have the link and note of custom ones. */
 export function purchasedCsv(t: TFunction<'bom'>, purchased: BomTotals['purchased'], details?: BomRelease['snapshot']['purchased']): string {
   const detail = (r: BomTotals['purchased'][number]) => details?.find((d) => d.kind === r.kind && d.id === r.id);
   return toCsv([
-    [t('name'), t('brand'), t('model'), t('type'), t('total'), t('spares'), t('required'), ...(details ? [t('url'), t('note')] : [])],
+    [t('name'), t('maker'), t('type'), t('total'), t('spares'), t('required'), ...(details ? [t('url'), t('note')] : [])],
     ...purchased.map((r) => [
-      r.name || t(r.kind === 'partbook' ? 'uncachedPart' : 'unknown'), r.brand, r.model, t(`kindTag.${r.kind}`), r.total, r.spares, r.required,
+      r.name || t(r.kind === 'partbook' ? 'uncachedPart' : 'unknown'), makers(r).join('; '), t(`kindTag.${r.kind}`), r.total, r.spares, r.required,
       ...(details ? [detail(r)?.url, detail(r)?.note] : []),
     ]),
   ]);
