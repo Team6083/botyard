@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { apiOf, signIn, unique, type Api, type ApiItem } from './support/app';
 
@@ -153,6 +154,13 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
     await page.screenshot({ path: `${file}-phone.png`, fullPage: true, animations: 'disabled' });
     await page.setViewportSize({ width: 1280, height: 720 });
   }
+
+  await page.goto(`${base}/bom/releases/1`);
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export COTs as CSV' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^AB-.*-BOM-v1-cots\.csv$/);
+  expect(await readFile(await download.path(), 'utf8')).toContain('Ball bearing 608,Example Bearings,EB-608,COTs,20,2,22');
 
   // Anyone can read it without signing in; the names that need a sign-in say so.
   const visitor = await (await browser.newContext()).newPage();

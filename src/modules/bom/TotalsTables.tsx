@@ -1,15 +1,20 @@
-import { Badge, HStack, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, HStack, Stack, Text } from '@chakra-ui/react';
 import { DataTable, EmptyState, TitleBar, type DataColumn, type RowAction } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuPackage, LuShoppingCart } from 'react-icons/lu';
-import type { BomTotals, BomTotalsItem, BomTotalsPurchased } from '../../api/part-numbers/client';
+import { LuDownload, LuPackage, LuShoppingCart } from 'react-icons/lu';
+import type { BomRelease, BomTotals, BomTotalsItem, BomTotalsPurchased } from '../../api/part-numbers/client';
 import { CopyText } from '../../components/CopyText';
 import { revisionText } from '../parts/itemForm';
+import { downloadCsv, itemsCsv, purchasedCsv } from './csv';
 import { ChildName, makerText } from './LineChild';
 
 interface Props {
   totals: BomTotals;
+  /** What the names of the exported files start with. */
+  exportName: string;
+  /** The purchased parts of a release's snapshot, whose links and notes go into the export. */
+  purchasedDetails?: BomRelease['snapshot']['purchased'];
   /** The overrides behind the totals, which only say so for spares: here they mark the materials. */
   overrides?: readonly { targetKind: string; targetId: string; materialId?: string | null; material?: unknown }[];
   /** The page of an item. Left out for a release: its items may look different by now. */
@@ -23,7 +28,7 @@ interface Props {
 }
 
 /** How many of everything the whole machine needs: the team's own parts, then the purchased ones. */
-export function TotalsTables({ totals, overrides = [], itemLink, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
+export function TotalsTables({ totals, exportName, purchasedDetails, overrides = [], itemLink, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
   const { t } = useTranslation('bom');
   const materialSet = new Set(overrides.filter((o) => o.targetKind === 'item' && (o.materialId || o.material)).map((o) => o.targetId));
 
@@ -75,7 +80,10 @@ export function TotalsTables({ totals, overrides = [], itemLink, itemActions, pu
   return (
     <Stack gap="8">
       <Stack gap="3" as="section">
-        <TitleBar title={t('ownParts')} />
+        <TitleBar
+          title={t('ownParts')}
+          end={totals.items.length > 0 && <ExportButton label={t('exportItems')} onClick={() => downloadCsv(`${exportName}-parts.csv`, itemsCsv(t, totals.items))} />}
+        />
         <DataTable
           aria-label={t('ownParts')}
           rows={totals.items}
@@ -87,7 +95,17 @@ export function TotalsTables({ totals, overrides = [], itemLink, itemActions, pu
         />
       </Stack>
       <Stack gap="3" as="section">
-        <TitleBar title={t('purchased')} end={purchasedEnd} />
+        <TitleBar
+          title={t('purchased')}
+          end={
+            <HStack>
+              {purchasedEnd}
+              {totals.purchased.length > 0 && (
+                <ExportButton label={t('exportPurchased')} onClick={() => downloadCsv(`${exportName}-cots.csv`, purchasedCsv(t, totals.purchased, purchasedDetails))} />
+              )}
+            </HStack>
+          }
+        />
         <DataTable
           aria-label={t('purchased')}
           rows={totals.purchased}
@@ -99,5 +117,16 @@ export function TotalsTables({ totals, overrides = [], itemLink, itemActions, pu
         />
       </Stack>
     </Stack>
+  );
+}
+
+/** Only the icon on a phone. */
+function ExportButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const { t } = useTranslation('bom');
+  return (
+    <Button size="sm" variant="outline" aria-label={label} onClick={onClick}>
+      <LuDownload />
+      <Box as="span" hideBelow="md">{t('exportCsv')}</Box>
+    </Button>
   );
 }

@@ -255,3 +255,25 @@ describe('an organization', () => {
     expect(await screen.findByText(t('orgArchived'))).toBeTruthy();
   });
 });
+
+it('keeps archived organizations off the home page until asked', async () => {
+  renderApp('/', handlers({ 'GET /orgs': () => [200, { items: [{ ...org, id: 'old', key: 'old', name: 'Old team', status: 'archived' }, org] }] }));
+  expect(await screen.findByRole('link', { name: 'Alpha' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Old team' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: t('showArchived', { count: 1 }) }));
+  expect(screen.getByRole('link', { name: 'Old team' })).toBeTruthy();
+});
+
+it('asks for another key when the prefix of a new project is taken', async () => {
+  org.myRole = 'admin';
+  renderApp('/orgs/ab', handlers({ 'POST /orgs/ab/projects': () => apiError(409, 'prefix_taken') }));
+  fireEvent.click(await screen.findByRole('button', { name: t('newProject') }));
+  const d = await dialog();
+  type(d.getByLabelText(new RegExp(`^${t('name')}`)), 'Robot');
+  type(d.getByLabelText(new RegExp(`^${t('key')}`)), '27a');
+  fireEvent.click(d.getByRole('button', { name: i18n.t('actions.add') }));
+  const message = t('projectPrefixTaken', { prefix: 'AB-27A' });
+  expect(await d.findByText(message)).toBeTruthy();
+  type(d.getByLabelText(new RegExp(`^${t('key')}`)), '28');
+  await waitFor(() => expect(d.queryByText(message)).toBeNull());
+});

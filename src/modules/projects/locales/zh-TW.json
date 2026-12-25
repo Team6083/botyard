@@ -35,7 +35,7 @@
   "archivedNotice": "已在 {{date}} 封存，這個組織的所有內容都只能看。",
   "archive": "封存",
   "archiveTitle": "要封存 {{name}} 嗎？",
-  "archiveBody": "專案、零件、BOM 和權限都還看得到，但所有人都不能修改，管理員也一樣。之後可以解除封存。",
+  "archiveBody": "專案、零件、BOM 和權限都還看得到，但所有人都不能修改，管理員也一樣。已建立的分享連結仍然有效。之後可以解除封存。",
   "archiveDone": "已封存",
   "unarchive": "解除封存",
   "unarchiveTitle": "要解除封存 {{name}} 嗎？",
@@ -103,5 +103,9 @@
   "editAccess": "{{name}} 的角色",
   "deleteAccessTitle": "要移除這個權限嗎？",
   "deleteAccessBody": "「{{name}}」會失去這裡給的權限。如果這是你自己的權限，你可能會無法再開啟這一頁。",
-  "settingsSignIn": "登入後才能修改設定"
+  "settingsSignIn": "登入後才能修改設定",
+  "onlyArchived": "所有組織都已封存",
+  "showArchived": "顯示 {{count}} 個已封存的組織",
+  "hideArchived": "隱藏已封存的組織",
+  "projectPrefixTaken": "{{prefix}} 這個 prefix 已被其他專案使用，或曾經使用過，請換一個代號。"
 }

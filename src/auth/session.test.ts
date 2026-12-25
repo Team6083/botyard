@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './session';
 
-function setup() {
+function setup(route = '/here') {
   const manager = {
     getUser: vi.fn(async () => null),
     signinSilent: vi.fn(async () => null),
     signinRedirect: vi.fn(async () => undefined),
   };
-  return { manager, session: createSession(manager, () => '/here') };
+  return { manager, session: createSession(manager, () => route) };
 }
 
 describe('session', () => {
@@ -26,6 +26,14 @@ describe('session', () => {
     expect(manager.signinRedirect).not.toHaveBeenCalled();
     expect(session.isRejected()).toBe(true);
     expect(seen).toHaveBeenCalled();
+  });
+  it('leaves a shared page alone, whatever the API says about the user', async () => {
+    const { manager, session } = setup('/shared/bom-releases/x');
+    await session.onUnauthenticated();
+    session.signedIn();
+    await session.onUnauthenticated();
+    expect(manager.signinRedirect).not.toHaveBeenCalled();
+    expect(session.isRejected()).toBe(false);
   });
   it('signs in again once the API has accepted a request', async () => {
     const { manager, session } = setup();

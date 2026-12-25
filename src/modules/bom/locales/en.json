@@ -149,7 +149,7 @@
   "renameRelease": "Rename",
   "renameReleaseTitle": "Rename v{{no}}",
   "shareLink": "Share link",
-  "shareLinkHelp": "Anyone with the link can see this version, without signing in. They cannot see anything else of the project.",
+  "shareLinkHelp": "Anyone with the link can see this version, notes included, without signing in. They cannot see anything else of the project.",
   "createShareLink": "Create link",
   "shareLinkCreated": "Link created",
   "shareLinkCreatedBy": "Created by {{name}}, {{at}}",
@@ -161,5 +161,9 @@
   "sharedNotFound": {
     "title": "This link does not work",
     "body": "It may have been deleted, or part of the address is missing. Ask the person who sent it for a new one."
-  }
+  },
+  "type": "Type",
+  "exportCsv": "Export CSV",
+  "exportItems": "Export parts and assemblies as CSV",
+  "exportPurchased": "Export COTs as CSV"
 }

@@ -141,7 +141,7 @@
   "renameRelease": "改標籤",
   "renameReleaseTitle": "修改 v{{no}} 的標籤",
   "shareLink": "分享連結",
-  "shareLinkHelp": "有連結的人不用登入就能看這個版本，但看不到專案的其他內容。",
+  "shareLinkHelp": "有連結的人不用登入就能看這個版本，備註也看得到，但看不到專案的其他內容。",
   "createShareLink": "建立連結",
   "shareLinkCreated": "已建立連結",
   "shareLinkCreatedBy": "由 {{name}} 建立，{{at}}",
@@ -153,5 +153,9 @@
   "sharedNotFound": {
     "title": "這個連結無法使用",
     "body": "它可能已被刪除，或網址不完整。請向傳給你的人要新的連結。"
-  }
+  },
+  "type": "類型",
+  "exportCsv": "匯出 CSV",
+  "exportItems": "把零件與組合件匯出成 CSV",
+  "exportPurchased": "把 COTs 匯出成 CSV"
 }

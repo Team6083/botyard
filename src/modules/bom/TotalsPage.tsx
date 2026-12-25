@@ -38,6 +38,7 @@ export function TotalsPage() {
       <MissingFromTotals />
       <TotalsTables
         totals={totals.data}
+        exportName={`${project.prefix}-BOM-draft`}
         overrides={overrides.data}
         itemLink={(r) => itemPath(project, r)}
         sparesCell={canEdit && overrides.data ? (r) => {

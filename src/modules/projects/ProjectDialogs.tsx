@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import { isVersionConflict } from '../../api/errors';
+import { hasCode, isVersionConflict } from '../../api/errors';
 import { body, ifMatch, usePartNumbers, type Org, type Project } from '../../api/part-numbers/client';
 import { useBase } from '../../api/useBase';
 import { ErrorAlert } from '../../components/ErrorAlert';
@@ -72,6 +72,9 @@ function NewProjectForm({ org, onClose }: { org: Org; onClose: () => void }) {
   const fieldError = useFieldError();
   const rest = useServerFieldErrors(form, create.error);
   const { errors } = form.formState;
+  // The prefix comes from the key, so the key is what to change.
+  const prefixTaken = hasCode(create.error, 'prefix_taken');
+  const taken = prefixTaken && create.variables?.key === key.trim() ? t('projectPrefixTaken', { prefix: defaultPrefix(org.prefix, key.trim()) }) : undefined;
   return (
     <DialogForm
       submitLabel={t('common:actions.add')}
@@ -87,11 +90,11 @@ function NewProjectForm({ org, onClose }: { org: Org; onClose: () => void }) {
       )}
     >
       <FormField label={t('name')} required errorText={fieldError(errors.name)}><Input autoComplete="off" {...form.register('name')} /></FormField>
-      <FormField label={t('key')} required helperText={t('projectKeyHelp', { prefix: defaultPrefix(org.prefix, key.trim() || '…') })} errorText={fieldError(errors.key)}>
+      <FormField label={t('key')} required helperText={t('projectKeyHelp', { prefix: defaultPrefix(org.prefix, key.trim() || '…') })} errorText={fieldError(errors.key) ?? taken}>
         <Input autoComplete="off" spellCheck={false} {...form.register('key')} />
       </FormField>
       <VisibilityField control={form.control} />
-      <ErrorAlert error={create.error} issues={rest} />
+      <ErrorAlert error={prefixTaken ? null : create.error} issues={rest} />
     </DialogForm>
   );
 }

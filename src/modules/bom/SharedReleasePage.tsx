@@ -28,11 +28,11 @@ function SharedRelease() {
   if (hasCode(query.error, 'not_found')) return <StatusPage title={t('sharedNotFound.title')} description={t('sharedNotFound.body')} />;
   const wait = pageState(query);
   if (wait || !query.data) return wait;
-  const { orgName, projectName, release } = query.data;
+  const { orgName, projectKey, projectName, release } = query.data;
   return (
     <Stack gap="6">
       <TitleBar level={1} title={projectName} description={orgName} />
-      <ReleaseView release={release} />
+      <ReleaseView release={release} exportName={projectKey.replace('/', '-')} />
     </Stack>
   );
 }

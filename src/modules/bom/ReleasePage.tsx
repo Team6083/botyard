@@ -31,6 +31,7 @@ function ReleaseContent({ releaseNo }: { releaseNo: number }) {
     <>
       <ReleaseView
         release={query.data}
+        exportName={project.prefix}
         start={<RouteButton to={`${bomPath(project)}/releases`} variant="ghost" px="2" aria-label={t('backToReleases')}><LuArrowLeft /></RouteButton>}
         end={canRelease && <Button size="sm" variant="outline" onClick={() => setRenaming(true)}>{t('renameRelease')}</Button>}
       >

@@ -1,6 +1,6 @@
 import type { UserManager } from 'oidc-client-ts';
 import type { ApiAuth } from '../api/fetch';
-import { currentRoute, type SigninState } from './oidc';
+import { currentRoute, isSharedPath, type SigninState } from './oidc';
 
 type Manager = Pick<UserManager, 'getUser' | 'signinSilent' | 'signinRedirect'>;
 
@@ -44,6 +44,8 @@ export function createSession(manager: Manager, location: () => string = current
       fresh = false;
     },
     onUnauthenticated: async () => {
+      // The shared page itself needs no user; an old or refused sign-in only matters once the visitor goes elsewhere.
+      if (isSharedPath(location())) return;
       if (fresh) {
         rejected = true;
         listeners.forEach((l) => l());

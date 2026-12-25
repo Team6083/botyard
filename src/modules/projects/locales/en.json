@@ -35,7 +35,7 @@
   "archivedNotice": "Archived on {{date}}. Everything in this organization is read-only.",
   "archive": "Archive",
   "archiveTitle": "Archive {{name}}?",
-  "archiveBody": "Its projects, parts, BOMs and access can still be seen, but nobody can change them, admins included. You can unarchive it later.",
+  "archiveBody": "Its projects, parts, BOMs and access can still be seen, but nobody can change them, admins included. Share links that exist keep working. You can unarchive it later.",
   "archiveDone": "Archived",
   "unarchive": "Unarchive",
   "unarchiveTitle": "Unarchive {{name}}?",
@@ -105,5 +105,10 @@
   "editAccess": "Role of {{name}}",
   "deleteAccessTitle": "Remove this access?",
   "deleteAccessBody": "“{{name}}” loses the access given here. If it is your own access, you may no longer be able to open this page.",
-  "settingsSignIn": "Sign in to change the settings"
+  "settingsSignIn": "Sign in to change the settings",
+  "onlyArchived": "All organizations are archived",
+  "showArchived_one": "Show {{count}} archived organization",
+  "showArchived_other": "Show {{count}} archived organizations",
+  "hideArchived": "Hide archived organizations",
+  "projectPrefixTaken": "Another project uses the prefix {{prefix}}, or used it before. Choose another key."
 }

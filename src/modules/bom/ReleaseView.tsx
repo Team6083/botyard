@@ -12,6 +12,8 @@ type Snapshot = BomRelease['snapshot'];
 
 interface Props {
   release: BomRelease;
+  /** What the names of exported files start with, before the version. */
+  exportName: string;
   /** Before and after the heading. */
   start?: ReactNode;
   end?: ReactNode;
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** One release, all of it from its own snapshot: names and numbers are as they were then. */
-export function ReleaseView({ release, start, end, children }: Props) {
+export function ReleaseView({ release, exportName, start, end, children }: Props) {
   const { t, i18n } = useTranslation('bom');
   const childName = useChildName();
   const { snapshot } = release;
@@ -63,7 +65,7 @@ export function ReleaseView({ release, start, end, children }: Props) {
           </Alert.Content>
         </Alert.Root>
       )}
-      <TotalsTables totals={snapshot.totals} overrides={snapshot.overrides} />
+      <TotalsTables totals={snapshot.totals} exportName={`${exportName}-BOM-v${release.releaseNo}`} purchasedDetails={snapshot.purchased} overrides={snapshot.overrides} />
       <Section title={t('lines')}>
         <DataTable
           aria-label={t('lines')}
