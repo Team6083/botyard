@@ -23,6 +23,7 @@ export type BomTotalsPurchased = Schemas['BomTotalsPurchased'];
 export type BomOverride = Schemas['BomOverride'];
 export type BomRelease = Schemas['BomRelease'];
 export type BomReleaseSummary = Schemas['BomReleaseSummary'];
+export type BomShareLink = Schemas['BomShareLink'];
 export type CustomPart = Schemas['CustomPart'];
 export type SpareRule = Schemas['SpareRule'];
 export type Binding = Schemas['Binding'];

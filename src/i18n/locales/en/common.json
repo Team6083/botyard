@@ -65,7 +65,9 @@
     "key_taken": "This key is already used.",
     "prefix_taken": "Another project uses this prefix, or used it before.",
     "binding_exists": "There is already a rule for this person or group here. Change its role instead.",
-    "material_exists": "There is already a material with this name."
+    "material_exists": "There is already a material with this name.",
+    "org_archived": "This organization is archived, so nothing in it can be changed.",
+    "share_link_exists": "This release already has a share link. Reload the page to see it."
   },
   "copied": "Copied {{what}}",
   "copyFailed": "Could not copy. Select the text and copy it yourself.",

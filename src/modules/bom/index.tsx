@@ -6,10 +6,12 @@ import { LinesPage } from './LinesPage';
 import { OverridesPage } from './OverridesPage';
 import { ReleasePage } from './ReleasePage';
 import { ReleasesPage } from './ReleasesPage';
+import { SharedReleasePage } from './SharedReleasePage';
 import { SpareRulesPage } from './SpareRulesPage';
 import { TotalsPage } from './TotalsPage';
 
 export const bomModule: AppModule = {
+  routes: [{ path: '/shared/bom-releases/:token', element: <SharedReleasePage /> }],
   projectTabs: [
     {
       path: 'bom',

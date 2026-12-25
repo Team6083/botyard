@@ -33,6 +33,7 @@ export function ProjectLayout({ tabs }: { tabs: ProjectTab[] }) {
             <>
               <Badge variant="outline">{project.prefix}</Badge>
               <VisibilityBadge visibility={project.visibility} />
+              {project.orgStatus === 'archived' && <Badge colorPalette="orange">{t('orgArchived')}</Badge>}
             </>
           }
           description={<RouteAnchor to={orgPath(project.orgKey)} color="fg.muted" aria-label={t('openOrg', { name: project.orgName })}>{project.orgName}</RouteAnchor>}

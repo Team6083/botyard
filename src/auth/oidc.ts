@@ -59,6 +59,11 @@ export function isCallbackPath(pathname = window.location.pathname, base = BASE_
   return pathname === withBase(CALLBACK_PATH, base);
 }
 
+/** Pages behind a share link, for people who may have no account: opening one never starts a sign-in by itself. */
+export function isSharedPath(pathname = window.location.pathname, base = BASE_PATH): boolean {
+  return pathname.startsWith(withBase('/shared/', base));
+}
+
 /**
  * The return target of an OIDC state: a path of this app (one leading "/", inside the base path) that is not the
  * callback itself. Anything else becomes the app root.

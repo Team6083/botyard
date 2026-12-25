@@ -12,6 +12,8 @@ const pages: [name: string, path: string, ready: string][] = [
 
 async function shoot(page: Page, size: string) {
   await page.goto('/');
+  // A new tab first goes to Keycloak and back, to look for a session.
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).waitFor();
   await page.screenshot({ path: `e2e/screenshots/anonymous-${size}.png`, animations: 'disabled' });
   await signIn(page, 'ada');
   for (const [name, path, ready] of pages) {

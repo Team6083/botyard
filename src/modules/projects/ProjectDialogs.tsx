@@ -14,7 +14,7 @@ import { AppDialog, DialogForm } from '../../components/ui/dialog';
 import { FormField } from '../../components/ui/field';
 import { requiredText, useFieldError, useServerFieldErrors } from '../../components/ui/form';
 import { SelectField } from '../../components/ui/select';
-import { keyText } from './keyText';
+import { defaultPrefix, keyText } from './keyText';
 import { projectPath } from './paths';
 import { projectQuery } from './queries';
 import { useAdminMutation } from './useMe';
@@ -87,7 +87,7 @@ function NewProjectForm({ org, onClose }: { org: Org; onClose: () => void }) {
       )}
     >
       <FormField label={t('name')} required errorText={fieldError(errors.name)}><Input autoComplete="off" {...form.register('name')} /></FormField>
-      <FormField label={t('key')} required helperText={t('projectKeyHelp', { prefix: `${org.key}-${key.trim() || '…'}` })} errorText={fieldError(errors.key)}>
+      <FormField label={t('key')} required helperText={t('projectKeyHelp', { prefix: defaultPrefix(org.prefix, key.trim() || '…') })} errorText={fieldError(errors.key)}>
         <Input autoComplete="off" spellCheck={false} {...form.register('key')} />
       </FormField>
       <VisibilityField control={form.control} />

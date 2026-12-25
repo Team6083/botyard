@@ -38,3 +38,9 @@ export function createAuthedFetch(auth: ApiAuth, onResponse?: (res: Response) =>
     return res;
   };
 }
+
+/** For what is public to whoever has the address: never sends who is asking, so an old sign-in cannot get in the way. */
+export function createAnonymousFetch(onResponse?: (res: Response) => void) {
+  const nobody: ApiAuth = { getToken: async () => undefined, renew: async () => undefined, onAccepted: () => undefined, onUnauthenticated: async () => undefined };
+  return createAuthedFetch(nobody, onResponse);
+}

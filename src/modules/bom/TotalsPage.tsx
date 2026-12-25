@@ -7,7 +7,8 @@ import { body } from '../../api/part-numbers/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { pageState } from '../../components/PageStates';
 import { useDialogTarget } from '../../components/useDialogTarget';
-import { useCan } from '../projects/useProject';
+import { itemPath } from '../parts/paths';
+import { useCan, useProject } from '../projects/useProject';
 import { useChildName } from './LineChild';
 import { OverrideDialog, type OverrideTarget } from './OverrideDialog';
 import { MissingFromTotals } from './MissingFromTotals';
@@ -17,6 +18,7 @@ import { TotalsTables } from './TotalsTables';
 
 export function TotalsPage() {
   const { t } = useTranslation('bom');
+  const project = useProject();
   const queries = useBomQueries();
   const canEdit = useCan('bom:edit');
   const childName = useChildName();
@@ -37,7 +39,7 @@ export function TotalsPage() {
       <TotalsTables
         totals={totals.data}
         overrides={overrides.data}
-        linkItems
+        itemLink={(r) => itemPath(project, r)}
         sparesCell={canEdit && overrides.data ? (r) => {
           if ('itemId' in r) return r.type === 'part' ? <SparesCell target={{ kind: 'item', id: r.itemId, name: r.name }} spares={r.spares} /> : undefined;
           return <SparesCell target={{ kind: r.kind, id: r.id, name: childName(r.kind, r) }} spares={r.spares} />;

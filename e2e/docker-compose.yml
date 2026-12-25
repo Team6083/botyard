@@ -52,6 +52,9 @@ services:
       ALLOWED_ROLES: part-numbers-api:user
       ADMIN_ROLES: part-numbers-api:admin
       PUBLIC_PROJECTS_ENABLED: "true"
+      SHARE_LINKS_ENABLED: "true"
+      # Test-only, like the secrets below.
+      SHARE_LINK_KEY: ZTJlLW9ubHktc2hhcmUtbGluay1rZXktMzItYnl0ZXM=
       CORS_ALLOWED_ORIGINS: http://localhost:28173
       PARTBOOK_BASE_URL: http://partbook:8080
       OIDC_SERVICE_CLIENT_ID: part-numbers-svc

@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from 'react-oidc-context';
 import { withBase } from '../config';
-import { anonymousReturnPath, currentRoute, isCallbackPath, returnToFromState } from './oidc';
+import { anonymousReturnPath, currentRoute, isCallbackPath, isSharedPath, returnToFromState } from './oidc';
 import type { Session } from './session';
 import { SessionContext } from './useSession';
 
@@ -40,7 +40,7 @@ function Gate({ session, children }: { session: Session; children: ReactNode }) 
 
   const fallback = auth.error?.source === 'signinCallback' ? anonymousReturnPath(auth.error.innerError) : undefined;
   const shouldTry = !auth.isLoading && !auth.activeNavigator && !auth.isAuthenticated && !auth.error &&
-    !rejected && !isCallbackPath() && !sessionStorage.getItem(autoSignInKey);
+    !rejected && !isCallbackPath() && !isSharedPath() && !sessionStorage.getItem(autoSignInKey);
 
   useEffect(() => {
     if (fallback) {

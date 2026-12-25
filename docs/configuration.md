@@ -10,6 +10,8 @@ The build contains no environment values. The app loads `config.json` (relative 
 | `oidc.scope` | no | Default `openid profile email`. Must not include `offline_access`. |
 | `orgName` | no | Organization name shown in the header. |
 
+Share links to BOM releases need `SHARE_LINKS_ENABLED` and `SHARE_LINK_KEY` on part-numbers. The app cannot tell whether they are on: without them, creating a link is refused with a message.
+
 `config.example.json` is an example. For local development copy it to `public/config.json`; http origins are accepted there.
 
 ## Build variables

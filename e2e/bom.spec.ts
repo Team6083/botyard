@@ -210,3 +210,49 @@ test('a new assembly missing from the totals is named there and counts once it h
   await page.getByRole('tab', { name: 'Totals' }).click();
   await expect(row(page, 'Swerve module').getByRole('cell').nth(4)).toHaveText('4');
 });
+
+test('a release is renamed and shared with a link that can be deleted', async ({ page, request, browser }) => {
+  const { api, base, top, mod, wheel } = await project(page, request);
+  await api('PATCH', base, { visibility: 'private' }, 1);
+  await api('PATCH', `/items/${wheel.id}`, { revision: 1 }, wheel.version);
+  await api('POST', `${base}/bom/lines`, { parentItemId: top.id, childKind: 'item', childId: mod.id, quantity: 4 });
+  await api('POST', `${base}/bom/lines`, { parentItemId: mod.id, childKind: 'item', childId: wheel.id, quantity: 1 });
+  await page.goto(`${base}/bom`);
+  await page.getByRole('button', { name: 'Release', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Release', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'v1' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await dialog(page).getByLabel('Label').fill('For the sponsor');
+  await dialog(page).getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { name: 'v1 For the sponsor' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Create link' }).click();
+  const shown = page.getByText(/\/shared\/bom-releases\//);
+  await expect(shown).toBeVisible();
+  const url = (await shown.textContent())!;
+  await expect(page.getByText('Link created')).toHaveCount(0, { timeout: 15_000 });
+  await page.screenshot({ path: 'e2e/screenshots/release-shared-desktop.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.screenshot({ path: 'e2e/screenshots/release-shared-phone.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // Someone without an account sees this release and nothing else of the private project, and is never sent to sign in.
+  const visitor = await (await browser.newContext()).newPage();
+  const visited: string[] = [];
+  visitor.on('framenavigated', (f) => visited.push(f.url()));
+  await visitor.goto(url);
+  await expect(visitor.getByRole('heading', { name: 'v1 For the sponsor' })).toBeVisible();
+  await expect(row(visitor, 'Wheel').first()).toBeVisible();
+  expect(visited.filter((u) => u !== url)).toEqual([]);
+  await visitor.screenshot({ path: 'e2e/screenshots/shared-release-desktop.png', fullPage: true, animations: 'disabled' });
+  await visitor.setViewportSize({ width: 412, height: 839 });
+  await visitor.screenshot({ path: 'e2e/screenshots/shared-release-phone.png', fullPage: true, animations: 'disabled' });
+
+  await page.getByRole('button', { name: 'Delete link' }).click();
+  await dialog(page).getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('button', { name: 'Create link' })).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText('This link does not work')).toBeVisible();
+  await visitor.context().close();
+});

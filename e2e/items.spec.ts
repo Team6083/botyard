@@ -30,7 +30,7 @@ test('an editor creates, edits and moves items', async ({ page, request, context
   await dialog(page).getByRole('button', { name: 'Create' }).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: frame })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: rail })).toContainText(/ab-26-P-\d{4}/);
+  await expect(page.getByRole('row').filter({ hasText: rail })).toContainText(/AB-26-P-\d{4}/);
   await page.screenshot({ path: 'e2e/screenshots/made-parts-desktop.png', animations: 'disabled' });
   await page.goto(armUrl);
   const plate = unique('Plate');
@@ -48,7 +48,7 @@ test('an editor creates, edits and moves items', async ({ page, request, context
   await expect(page.getByRole('link', { name: frame })).toBeVisible();
 
   await page.getByRole('button', { name: 'Copy Part number' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^ab-26-P-\d{4}$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^AB-26-P-\d{4}$/);
 
   // Move the assembly below another one; its folder follows.
   const base = await (await apiOf(page, request))<ApiItem>('POST', '/projects/ab/26/items', {
@@ -60,7 +60,7 @@ test('an editor creates, edits and moves items', async ({ page, request, context
   await dialog(page).getByRole('combobox', { name: 'New parent assembly' }).fill(base.code);
   await page.getByRole('option').click();
   await dialog(page).getByRole('button', { name: 'Move' }).click();
-  await expect(page.getByText(new RegExp(`^ab-26-${base.code}/ab-26-A-\\d{4}$`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`^AB-26-${base.code}/AB-26-A-\\d{4}$`))).toBeVisible();
 });
 
 async function topOf(page: Page, request: Parameters<typeof apiOf>[1]): Promise<ApiItem> {
@@ -140,13 +140,13 @@ test('part of a part number lists what matches', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Find by part number').fill('demo-p-02');
   await page.getByRole('button', { name: 'Find' }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'ab-demo-P-0201' })).toContainText('Gear 20T');
+  await expect(page.getByRole('row').filter({ hasText: 'AB-DEMO-P-0201' })).toContainText('Gear 20T');
   await page.screenshot({ path: 'e2e/screenshots/search-desktop.png', animations: 'disabled' });
   await page.getByLabel('Find by part number').fill('no such number');
   await page.getByRole('button', { name: 'Find' }).click();
   await expect(page.getByText('No part number contains “no such number”')).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/search-none-desktop.png', animations: 'disabled' });
-  await page.getByLabel('Find by part number').fill('ab-demo-P-0201');
+  await page.getByLabel('Find by part number').fill('AB-DEMO-P-0201');
   await page.getByRole('button', { name: 'Find' }).click();
   await expect(page.getByRole('heading', { name: 'Gear 20T' })).toBeVisible();
 });
@@ -181,7 +181,7 @@ test('the folder path is copied from the menu of a row', async ({ page, context 
   await page.goto('/projects/ab/demo/parts');
   await page.getByRole('row').filter({ hasText: 'Gear 20T' }).getByRole('button', { name: /actions/i }).click();
   await page.getByRole('menuitem', { name: 'Copy folder path' }).click();
-  await expect(page.getByText('ab-demo-A-0100/ab-demo-A-0200')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ab-demo-A-0100/ab-demo-A-0200');
+  await expect(page.getByText('AB-DEMO-A-0100/AB-DEMO-A-0200')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('AB-DEMO-A-0100/AB-DEMO-A-0200');
   await expect(page).toHaveURL(/\/parts$/);
 });

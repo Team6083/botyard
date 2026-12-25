@@ -6,16 +6,14 @@ import { LuPackage, LuShoppingCart } from 'react-icons/lu';
 import type { BomTotals, BomTotalsItem, BomTotalsPurchased } from '../../api/part-numbers/client';
 import { CopyText } from '../../components/CopyText';
 import { revisionText } from '../parts/itemForm';
-import { itemPath } from '../parts/paths';
-import { useProject } from '../projects/useProject';
 import { ChildName, makerText } from './LineChild';
 
 interface Props {
   totals: BomTotals;
   /** The overrides behind the totals, which only say so for spares: here they mark the materials. */
   overrides?: readonly { targetKind: string; targetId: string; materialId?: string | null; material?: unknown }[];
-  /** Links items to their page; a release's items may look different by now. */
-  linkItems?: boolean;
+  /** The page of an item. Left out for a release: its items may look different by now. */
+  itemLink?: (item: BomTotalsItem) => string;
   itemActions?: (item: BomTotalsItem) => RowAction[];
   purchasedActions?: (part: BomTotalsPurchased) => RowAction[];
   /** The spares of a row, when they can be changed there; undefined for a row where they cannot. */
@@ -25,9 +23,8 @@ interface Props {
 }
 
 /** How many of everything the whole machine needs: the team's own parts, then the purchased ones. */
-export function TotalsTables({ totals, overrides = [], linkItems, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
+export function TotalsTables({ totals, overrides = [], itemLink, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
   const { t } = useTranslation('bom');
-  const project = useProject();
   const materialSet = new Set(overrides.filter((o) => o.targetKind === 'item' && (o.materialId || o.material)).map((o) => o.targetId));
 
   const numbers: DataColumn<BomTotalsItem | BomTotalsPurchased>[] = [
@@ -46,7 +43,7 @@ export function TotalsTables({ totals, overrides = [], linkItems, itemActions, p
     { key: 'required', header: t('required'), numeric: true, cell: (r) => <Text fontWeight="semibold">{r.required.toLocaleString()}</Text> },
   ];
   const itemColumns: DataColumn<BomTotalsItem>[] = [
-    { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind="item" child={r} to={linkItems ? itemPath(project, r) : undefined} /> },
+    { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind="item" child={r} to={itemLink?.(r)} /> },
     { key: 'partNumber', header: t('parts:partNumber'), cell: (r) => <CopyText value={r.partNumber} label={t('parts:partNumber')} /> },
     {
       key: 'material',

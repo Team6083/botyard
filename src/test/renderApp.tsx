@@ -11,8 +11,8 @@ import { Provider } from '../components/Provider';
 import i18n from '../i18n';
 import { routes } from '../router';
 
-/** An answer of the fake API: a status and a body. */
-export type Answer = [status: number, body: unknown];
+/** An answer of the fake API: a status, a body and extra headers. */
+export type Answer = [status: number, body: unknown, headers?: Record<string, string>];
 /** Handlers by "METHOD /path" below /api/v1; a request without one fails the test with a 500. */
 export type Handlers = Record<string, (request: Request) => Answer | Promise<Answer>>;
 
@@ -23,8 +23,8 @@ export function renderApp(path: string, handlers: Handlers) {
   vi.stubGlobal('fetch', async (request: Request | string) => {
     if (typeof request === 'string') return new Response('{}', { status: 404 });
     const key = `${request.method} ${decodeURIComponent(new URL(request.url).pathname).replace('/api/v1', '')}`;
-    const [status, body] = (await handlers[key]?.(request)) ?? apiError(500, `no_handler ${key}`);
-    return new Response(JSON.stringify(body), { status, headers: { 'X-App-Version': '1.2.3', 'X-App-Commit': 'fedcba9876543210' } });
+    const [status, body, extra] = (await handlers[key]?.(request)) ?? apiError(500, `no_handler ${key}`);
+    return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { ...extra, 'X-App-Version': '1.2.3', 'X-App-Commit': 'fedcba9876543210' } });
   });
   const auth = { getToken: async () => 'token', renew: async () => undefined, onAccepted: () => undefined, onUnauthenticated: async () => undefined };
   render(

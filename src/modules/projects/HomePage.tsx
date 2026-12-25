@@ -1,4 +1,4 @@
-import { Button, Stack, Text } from '@chakra-ui/react';
+import { Badge, Button, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState, SignInButton, TitleBar } from '@team6083/ui';
 import { useState } from 'react';
@@ -43,7 +43,7 @@ export function HomePage() {
   );
 }
 
-/** Every project the user can see, under its organization; organizations without a project are listed too. */
+/** Every project the user can see, under its organization; organizations without a project are listed too, archived ones last. */
 function ProjectList() {
   const { t } = useTranslation('projects');
   const api = usePartNumbers();
@@ -53,9 +53,10 @@ function ProjectList() {
   if (failed) return <PageError error={failed.error} onRetry={() => void failed.refetch()} />;
   if (!orgs.data || !projects.data) return <PageSkeleton />;
   if (orgs.data.length === 0) return <EmptyState icon={<LuFolderKanban />} title={t('none.title')} description={t('none.body')} />;
-  return orgs.data.map((org) => (
+  const sorted = [...orgs.data].sort((a, b) => Number(a.status === 'archived') - Number(b.status === 'archived'));
+  return sorted.map((org) => (
     <Stack key={org.id} gap="3" as="section">
-      <TitleBar title={<RouteAnchor to={orgPath(org.key)}>{org.name}</RouteAnchor>} />
+      <TitleBar title={<RouteAnchor to={orgPath(org.key)}>{org.name}</RouteAnchor>} after={org.status === 'archived' && <Badge colorPalette="orange">{t('archived')}</Badge>} />
       <ProjectTable
         label={org.name}
         projects={projects.data.filter((p) => p.orgKey === org.key)}

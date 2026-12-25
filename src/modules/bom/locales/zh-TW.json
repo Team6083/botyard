@@ -111,7 +111,7 @@
   "deleteRuleBody": "套用「{{name}}」規則的零件，會失去這條規則算出的備品。",
   "release": "發布",
   "releaseTitle": "發布 BOM",
-  "releaseHelp": "把目前的 BOM（{{count}} 行用料）存成一個版本，之後不能修改或刪除。",
+  "releaseHelp": "把目前的 BOM（{{count}} 行用料）存成一個版本，之後不能刪除，也只能改標籤。",
   "released": "已發布 v{{no}}",
   "label": "標籤",
   "labelHelp": "選填，例如「區賽前」。",
@@ -137,5 +137,21 @@
   "kindTag": {
     "partbook": "COTs",
     "custom": "自訂"
+  },
+  "renameRelease": "改標籤",
+  "renameReleaseTitle": "修改 v{{no}} 的標籤",
+  "shareLink": "分享連結",
+  "shareLinkHelp": "有連結的人不用登入就能看這個版本，但看不到專案的其他內容。",
+  "createShareLink": "建立連結",
+  "shareLinkCreated": "已建立連結",
+  "shareLinkCreatedBy": "由 {{name}} 建立，{{at}}",
+  "shareLinkHidden": "連結仍然有效，但伺服器已經無法顯示網址。需要網址的話，請刪除後重新建立。",
+  "shareLinksOff": "伺服器不接受這個操作，可能沒有開放分享連結。",
+  "deleteShareLink": "刪除連結",
+  "deleteShareLinkTitle": "要刪除這個連結嗎？",
+  "deleteShareLinkBody": "刪除後，所有拿到連結的人都會立刻無法開啟。重新建立的連結會是不同的網址。",
+  "sharedNotFound": {
+    "title": "這個連結無法使用",
+    "body": "它可能已被刪除，或網址不完整。請向傳給你的人要新的連結。"
   }
 }

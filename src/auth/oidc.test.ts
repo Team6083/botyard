@@ -1,6 +1,6 @@
 import { UserManager } from 'oidc-client-ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createUserManager, returnToFromState } from './oidc';
+import { createUserManager, isSharedPath, returnToFromState } from './oidc';
 
 describe('returnToFromState', () => {
   it.each([
@@ -42,4 +42,10 @@ describe('renewal', () => {
     await m.signinSilent();
     expect(parent).toHaveBeenCalledTimes(2);
   });
+});
+
+it('knows the pages behind a share link', () => {
+  expect(isSharedPath('/shared/bom-releases/x', '/')).toBe(true);
+  expect(isSharedPath('/app/shared/bom-releases/x', '/app/')).toBe(true);
+  expect(isSharedPath('/projects/ab/26', '/')).toBe(false);
 });

@@ -1,4 +1,4 @@
-import { Button, Stack } from '@chakra-ui/react';
+import { Alert, Badge, Button, HStack, Stack } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState, TitleBar } from '@team6083/ui';
 import { useState } from 'react';
@@ -8,35 +8,54 @@ import { useParams } from 'react-router';
 import { usePartNumbers } from '../../api/part-numbers/client';
 import { pageState } from '../../components/PageStates';
 import { AccessSection } from './AccessSection';
-import { RenameOrgDialog } from './OrgDialog';
+import { EditOrgDialog } from './OrgDialog';
+import { OrgStatusDialog } from './OrgStatusDialog';
 import { NewProjectDialog } from './ProjectDialogs';
 import { ProjectTable } from './ProjectTable';
 import { orgQuery, projectsQuery } from './queries';
 import { useIsServerAdmin } from './useMe';
 
 export function OrgPage() {
-  const { t } = useTranslation('projects');
+  const { t, i18n } = useTranslation('projects');
   const { org: key = '' } = useParams();
   const api = usePartNumbers();
   const org = useQuery(orgQuery(api, key));
   const projects = useQuery(projectsQuery(api));
   const isServerAdmin = useIsServerAdmin();
-  const [dialog, setDialog] = useState<'rename' | 'project' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'project' | 'archive' | 'unarchive' | null>(null);
   const wait = pageState(org, projects);
   if (wait || !org.data || !projects.data) return wait;
   // The server's own answer, server admins included.
   const isAdmin = org.data.myRole === 'admin';
+  const archived = org.data.status === 'archived';
   return (
     <Stack gap="8">
       <TitleBar
         level={1}
         title={org.data.name}
-        end={isServerAdmin && <Button size="sm" variant="outline" onClick={() => setDialog('rename')}>{t('renameOrg')}</Button>}
+        after={
+          <>
+            <Badge variant="outline">{org.data.prefix}</Badge>
+            {archived && <Badge colorPalette="orange">{t('archived')}</Badge>}
+          </>
+        }
+        end={isServerAdmin && (
+          <HStack>
+            {!archived && <Button size="sm" variant="outline" onClick={() => setDialog('edit')}>{t('common:actions.edit')}</Button>}
+            <Button size="sm" variant="outline" onClick={() => setDialog(archived ? 'unarchive' : 'archive')}>{t(archived ? 'unarchive' : 'archive')}</Button>
+          </HStack>
+        )}
       />
+      {org.data.archivedAt && (
+        <Alert.Root status="info">
+          <Alert.Indicator />
+          <Alert.Description>{t('archivedNotice', { date: new Date(org.data.archivedAt).toLocaleDateString(i18n.language, { dateStyle: 'medium' }) })}</Alert.Description>
+        </Alert.Root>
+      )}
       <Stack gap="3" as="section">
         <TitleBar
           title={t('projects')}
-          end={isAdmin && (
+          end={isAdmin && !archived && (
             <Button size="sm" onClick={() => setDialog('project')}>
               <LuPlus />
               {t('newProject')}
@@ -49,8 +68,10 @@ export function OrgPage() {
           empty={<EmptyState icon={<LuFolderKanban />} title={t('noneInOrg')} />}
         />
       </Stack>
-      {isAdmin && <AccessSection scope={{ org: org.data.key, name: org.data.name }} />}
-      <RenameOrgDialog open={dialog === 'rename'} onClose={() => setDialog(null)} org={org.data} />
+      {isAdmin && <AccessSection scope={{ org: org.data.key, name: org.data.name }} readOnly={archived} />}
+      <EditOrgDialog open={dialog === 'edit'} onClose={() => setDialog(null)} org={org.data} />
+      <OrgStatusDialog open={dialog === 'archive'} onClose={() => setDialog(null)} org={org.data} action="archive" />
+      <OrgStatusDialog open={dialog === 'unarchive'} onClose={() => setDialog(null)} org={org.data} action="unarchive" />
       <NewProjectDialog open={dialog === 'project'} onClose={() => setDialog(null)} org={org.data} />
     </Stack>
   );

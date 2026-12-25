@@ -17,10 +17,12 @@ const P = '/projects/ab/26';
 const SETTINGS = `${P}/settings`;
 let project: Record<string, unknown>;
 let isAdmin: boolean;
+let org: Record<string, unknown>;
 beforeEach(() => {
   session.user = { name: 'Eva' } as CurrentSession['user'];
   isAdmin = false;
-  project = { id: 'p', orgKey: 'ab', orgName: 'Alpha', key: '26', name: 'Robot 26', prefix: 'ab-26', previousPrefixes: [], visibility: 'private', myScopes: ['numbering:view', 'numbering:edit', 'numbering:admin'] satisfies Scope[], version: 4 };
+  org = { id: 'o', key: 'ab', name: 'Alpha', prefix: 'AB', status: 'active', archivedAt: null, myRole: null, version: 1 };
+  project = { id: 'p', orgKey: 'ab', orgName: 'Alpha', orgStatus: 'active', key: '26', name: 'Robot 26', prefix: 'ab-26', previousPrefixes: [], visibility: 'private', myScopes: ['numbering:view', 'numbering:edit', 'numbering:admin'] satisfies Scope[], version: 4 };
 });
 const binding = { id: 'b1', scopeType: 'project', scopeKey: 'ab/26', subjectType: 'group', subject: '/robotics/mech', subjectDisplay: '/robotics/mech', role: 'editor', createdBy: { id: 'u', name: 'Ada' }, version: 2 };
 const handlers = (more: Handlers = {}): Handlers => ({
@@ -28,13 +30,15 @@ const handlers = (more: Handlers = {}): Handlers => ({
   [`GET ${P}`]: () => [200, project],
   [`GET ${P}/items`]: () => [200, { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }],
   [`GET ${P}/bindings`]: () => [200, { items: [binding] }],
-  'GET /orgs/ab': () => [200, { id: 'o', key: 'ab', name: 'Alpha', myRole: null, version: 1 }],
+  'GET /orgs/ab': () => [200, org],
   'GET /orgs/ab/bindings': () => [200, { items: [] }],
   'GET /projects': () => [200, { items: [project] }],
   'GET /materials': () => [200, { items: [{ id: 'm', name: 'Aluminium', status: 'active', sortOrder: 0, version: 7 }] }],
   ...more,
 });
 const dialog = async () => within(await screen.findByRole('dialog'));
+/** jsdom runs no closing animation, so a closed dialog stays in the page. */
+const closed = () => waitFor(() => expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull());
 const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } });
 
 describe('what is shown', () => {
@@ -174,4 +178,80 @@ it('retires a material with its version', async () => {
   fireEvent.change(d.getByLabelText(i18n.t('admin:status.label')), { target: { value: 'retired' } });
   fireEvent.click(d.getByRole('button', { name: i18n.t('actions.save') }));
   await waitFor(() => expect(sent).toEqual({ match: '"7"', body: { name: 'Aluminium', status: 'retired', sortOrder: 0 } }));
+});
+
+describe('an organization', () => {
+  beforeEach(() => {
+    isAdmin = true;
+    org.myRole = 'admin';
+  });
+  it('changes its prefix, which new projects start with in uppercase', async () => {
+    let sent: unknown;
+    renderApp('/orgs/ab', handlers({
+      'PATCH /orgs/ab': async (r) => {
+        sent = { match: r.headers.get('If-Match'), body: await r.json() };
+        org = { ...org, prefix: '6083', version: 2 };
+        return [200, org];
+      },
+    }));
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t('actions.edit') }));
+    const d = await dialog();
+    const prefix = d.getByLabelText(new RegExp(`^${t('prefix')}`));
+    type(prefix, 'a--b');
+    fireEvent.click(d.getByRole('button', { name: i18n.t('actions.save') }));
+    expect(await d.findByText(t('orgPrefixInvalid'))).toBeTruthy();
+    type(prefix, '6083');
+    fireEvent.click(d.getByRole('button', { name: i18n.t('actions.save') }));
+    await waitFor(() => expect(sent).toEqual({ match: '"1"', body: { name: 'Alpha', prefix: '6083' } }));
+    await closed();
+    fireEvent.click(screen.getByRole('button', { name: t('newProject'), hidden: true }));
+    const p = within(await screen.findByRole('dialog', { name: t('newProject') }));
+    type(p.getByLabelText(new RegExp(`^${t('key')}`)), '26a');
+    expect(await p.findByText(t('projectKeyHelp', { prefix: '6083-26A' }))).toBeTruthy();
+  });
+  it('is created without a prefix when none was typed', async () => {
+    let sent: unknown;
+    renderApp('/', handlers({
+      'GET /orgs': () => [200, { items: [org] }],
+      'POST /orgs': async (r) => {
+        sent = await r.json();
+        return [201, org];
+      },
+    }));
+    fireEvent.click(await screen.findByRole('button', { name: t('newOrg') }));
+    const d = await dialog();
+    type(d.getByLabelText(new RegExp(`^${t('name')}`)), 'Alpha');
+    type(d.getByLabelText(new RegExp(`^${t('key')}`)), 'ab');
+    fireEvent.click(d.getByRole('button', { name: i18n.t('actions.add') }));
+    await waitFor(() => expect(sent).toEqual({ name: 'Alpha', key: 'ab' }));
+  });
+  it('is archived with its version, and then offers nothing but unarchiving', async () => {
+    let match: string | null = null;
+    renderApp('/orgs/ab', handlers({
+      'GET /orgs/ab/bindings': () => [200, { items: [binding] }],
+      'POST /orgs/ab/archive': (r) => {
+        match = r.headers.get('If-Match');
+        org = { ...org, status: 'archived', archivedAt: '2026-01-02T00:00:00Z', version: 2 };
+        return [200, org];
+      },
+    }));
+    fireEvent.click(await screen.findByRole('button', { name: t('archive') }));
+    fireEvent.click((await dialog()).getByRole('button', { name: t('archive') }));
+    expect(await screen.findByRole('button', { name: t('unarchive') })).toBeTruthy();
+    expect(match).toBe('"1"');
+    await closed();
+    expect((await screen.findAllByText('/robotics/mech')).length).toBeGreaterThan(0);
+    for (const name of [i18n.t('actions.edit'), t('newProject'), t('addAccess'), /actions/i]) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+  it('cannot be archived by its own admin', async () => {
+    isAdmin = false;
+    renderApp('/orgs/ab', handlers());
+    expect(await screen.findByRole('button', { name: t('newProject') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('archive') })).toBeNull();
+  });
+  it('is marked on its projects while it is archived', async () => {
+    project = { ...project, orgStatus: 'archived', myScopes: ['numbering:view'] };
+    renderApp(`${P}/parts`, handlers());
+    expect(await screen.findByText(t('orgArchived'))).toBeTruthy();
+  });
 });

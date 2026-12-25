@@ -34,18 +34,20 @@ test('an admin sets up an organization, a project and its access', async ({ page
   await dialog(page).getByRole('button', { name: 'Add' }).click();
   await expect(page).toHaveURL(new RegExp(`/orgs/${key}$`));
 
-  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await dialog(page).getByLabel('Name').fill(`Renamed ${key}`);
+  await expect(dialog(page).getByLabel('Prefix')).toHaveValue(key.toUpperCase());
+  await dialog(page).getByLabel('Prefix').fill(`T-${key}`);
   await dialog(page).getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: `Renamed ${key}`, exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'New project' }).click();
   await dialog(page).getByLabel('Name').fill('Setup robot');
-  await dialog(page).getByLabel('Key').fill('27');
-  await expect(dialog(page).getByText(`${key}-27`)).toBeVisible();
+  await dialog(page).getByLabel('Key').fill('27a');
+  await expect(dialog(page).getByText(`T-${key}-27A`)).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Add' }).click();
   await expect(page.getByRole('heading', { name: 'Setup robot' }).first()).toBeVisible();
-  const base = `/projects/${key}/27`;
+  const base = `/projects/${key}/27a`;
   await eva.goto(base);
   await expect(eva.getByText('Not found')).toBeVisible();
 
@@ -77,15 +79,15 @@ test('an admin sets up an organization, a project and its access', async ({ page
   await page.getByRole('button', { name: 'Change prefix' }).click();
   await expect(dialog(page).getByText('part number of 1 item changes')).toBeVisible();
   await dialog(page).getByLabel('New prefix').fill(`Robot-${key}`);
-  await dialog(page).getByLabel(/^Type the current prefix/).fill(`${key}-27`);
+  await dialog(page).getByLabel(/^Type the current prefix/).fill(`T-${key}-27A`);
   await page.screenshot({ path: 'e2e/screenshots/prefix-desktop.png', animations: 'disabled' });
   await dialog(page).getByRole('button', { name: 'Change prefix' }).click();
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByText(`${key}-27`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`T-${key}-27A`, { exact: true })).toBeVisible();
   await expect(page.getByText(`Robot-${key}`).first()).toBeVisible();
   await shoot(page, 'settings');
   // The old number still finds the item.
-  await page.goto(`/pn/${key}-27-A-0000`);
+  await page.goto(`/pn/T-${key}-27A-A-0000`);
   await expect(page.getByText(`Robot-${key}-A-0000`).first()).toBeVisible();
 
   await page.goto(`${base}/settings`);
@@ -95,6 +97,21 @@ test('an admin sets up an organization, a project and its access', async ({ page
   await page.goto(`/orgs/${key}`);
   await expect(page.getByRole('heading', { name: 'Access', exact: true })).toBeVisible();
   await shoot(page, 'org-admin');
+
+  await page.getByRole('button', { name: 'Archive' }).click();
+  await dialog(page).getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('Everything in this organization is read-only.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New project' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add access' })).toHaveCount(0);
+  await shoot(page, 'org-archived');
+  await page.goto(`${base}/parts`);
+  await expect(page.getByText('Organization archived')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New item' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
+  await page.goto(`/orgs/${key}`);
+  await page.getByRole('button', { name: 'Unarchive' }).click();
+  await dialog(page).getByRole('button', { name: 'Unarchive' }).click();
+  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible();
   await eva.context().close();
 });
 

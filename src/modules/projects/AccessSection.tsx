@@ -12,8 +12,8 @@ import { AddAccessDialog, EditAccessDialog } from './AccessDialogs';
 import { bindingsApi, type BindingScope } from './bindings';
 import { useAdminMutation } from './useMe';
 
-/** Who has which role on an organization or a project. Only for its admins. */
-export function AccessSection({ scope }: { scope: BindingScope }) {
+/** Who has which role on an organization or a project. Only for its admins; `readOnly` while the organization is archived. */
+export function AccessSection({ scope, readOnly = false }: { scope: BindingScope; readOnly?: boolean }) {
   const { t } = useTranslation('projects');
   const bindings = useQuery(bindingsApi(usePartNumbers(), scope).list);
   const [adding, setAdding] = useState(false);
@@ -42,12 +42,12 @@ export function AccessSection({ scope }: { scope: BindingScope }) {
       <TitleBar
         title={t('access')}
         description={t(scope.proj === undefined ? 'accessOrgHelp' : 'accessProjectHelp')}
-        end={
+        end={!readOnly && (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
             <LuPlus />
             {t('addAccess')}
           </Button>
-        }
+        )}
       />
       {bindings.data ? (
         <DataTable
@@ -57,7 +57,7 @@ export function AccessSection({ scope }: { scope: BindingScope }) {
           getRowId={(b) => b.id}
           emptyCell="—"
           empty={<EmptyState icon={<LuUsers />} title={t('noAccess')} />}
-          rowActions={(b) => [
+          rowActions={readOnly ? undefined : (b) => [
             { value: 'edit', label: t('common:actions.edit'), icon: <LuPencil />, onSelect: () => editing.show(b) },
             { value: 'delete', label: t('common:actions.delete'), icon: <LuTrash2 />, danger: true, onSelect: () => deleting.show(b) },
           ]}

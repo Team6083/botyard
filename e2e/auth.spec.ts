@@ -3,7 +3,7 @@ import { fillLogin, signIn } from './support/app';
 
 test('an anonymous visitor reads a public project without changing it', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Find by part number').fill('ab-demo-P-0201');
+  await page.getByLabel('Find by part number').fill('AB-DEMO-P-0201');
   await page.getByRole('button', { name: 'Find' }).click();
   await expect(page).toHaveURL('/projects/ab/demo/parts/P-0201');
   await expect(page.getByRole('heading', { name: 'Gear 20T' })).toBeVisible();

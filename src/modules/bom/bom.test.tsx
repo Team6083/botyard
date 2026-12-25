@@ -28,14 +28,16 @@ const line: BomLine = {
 const totals = { version: 5, items: [{ itemId: 'plate', code: 'P-0101', partNumber: 'ab-26-P-0101', name: 'Side plate', type: 'part', total: 8, spares: 2, required: 10, spareSource: 'rule', material: null, revision: null }], purchased: [] };
 
 let scopes: Scope[];
+let orgStatus: string;
 let draft: { version: number; lineCount: number; problems: unknown[] };
 beforeEach(() => {
   session.user = { name: 'Eva' } as CurrentSession['user'];
   scopes = ['numbering:view', 'bom:view', 'bom:edit', 'bom:release'];
+  orgStatus = 'active';
   draft = { version: 5, lineCount: 1, problems: [] };
 });
 const handlers = (more: Handlers = {}): Handlers => ({
-  'GET /projects/ab/26': () => [200, { id: 'p', orgKey: 'ab', orgName: 'Alpha', key: '26', name: 'Robot 26', prefix: 'ab-26', visibility: 'public', myScopes: scopes }],
+  'GET /projects/ab/26': () => [200, { id: 'p', orgKey: 'ab', orgName: 'Alpha', orgStatus, key: '26', name: 'Robot 26', prefix: 'ab-26', visibility: 'public', myScopes: scopes }],
   'GET /projects/ab/26/items': () => [200, { items }],
   [`GET ${BOM}`]: () => [200, draft],
   [`GET ${BOM}/lines`]: () => [200, { items: [line] }],
@@ -293,4 +295,102 @@ it('categoryPath survives an unknown parent and a loop', () => {
   expect(categoryPath([{ id: 'a', name: 'A', parentId: 'gone' }], 'a')).toBe('A');
   expect(categoryPath([{ id: 'a', name: 'A', parentId: 'b' }, { id: 'b', name: 'B', parentId: 'a' }], 'a')).toBe('B / A');
   expect(categoryPath([], 'a')).toBeUndefined();
+});
+
+describe('a release', () => {
+  const RELEASE = `${BOM}/releases/1`;
+  const LINK = `${RELEASE}/share-link`;
+  const snapshot = { lines: [], overrides: [], spareRules: [], items: [], purchased: [], totals };
+  let release: Record<string, unknown>;
+  beforeEach(() => {
+    release = { id: 'r', releaseNo: 1, label: 'Old', note: '', draftVersion: 5, warnings: [], releasedAt: '2026-01-02T00:00:00Z', version: 1, snapshot };
+  });
+  const link = (token: string | null): Answer => [200, { token, createdBy: { id: 'u', name: 'Ada' }, createdAt: '2026-01-02T00:00:00Z' }, { ETag: '"link-1"' }];
+  const none = () => apiError(404, 'not_found');
+  const open = (more: Handlers = {}) => renderApp(RELEASE, handlers({ [`GET ${RELEASE}`]: () => [200, release], [`GET ${LINK}`]: none, ...more }));
+
+  it('is renamed with its own version, and the name can be emptied', async () => {
+    let sent: unknown;
+    open({
+      [`PATCH ${RELEASE}`]: async (r) => {
+        sent = { match: r.headers.get('If-Match'), body: await r.json() };
+        release = { ...release, label: '', version: 2 };
+        return [200, release];
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: t('renameRelease') }));
+    const d = within(await screen.findByRole('dialog'));
+    fireEvent.change(d.getByLabelText(t('label')), { target: { value: '' } });
+    fireEvent.click(d.getByRole('button', { name: i18n.t('actions.save') }));
+    expect(await screen.findByRole('heading', { name: 'v1' })).toBeTruthy();
+    expect(sent).toEqual({ match: '"1"', body: { label: '' } });
+  });
+  it('gets a share link, which is deleted by its own tag', async () => {
+    let answer: Answer = none();
+    let match: string | null = null;
+    open({
+      [`GET ${LINK}`]: () => answer,
+      [`POST ${LINK}`]: () => (answer = link('to_ken-1')),
+      [`DELETE ${LINK}`]: (r) => {
+        match = r.headers.get('If-Match');
+        answer = none();
+        return [204, null];
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: t('createShareLink') }));
+    expect(await screen.findByText(`${window.location.origin}/shared/bom-releases/to_ken-1`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t('deleteShareLink') }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: i18n.t('actions.delete') }));
+    expect(await screen.findByRole('button', { name: t('createShareLink') })).toBeTruthy();
+    expect(match).toBe('"link-1"');
+  });
+  it('says that share links may be turned off', async () => {
+    open({ [`POST ${LINK}`]: () => apiError(400, 'invalid_request') });
+    fireEvent.click(await screen.findByRole('button', { name: t('createShareLink') }));
+    expect(await screen.findByText(t('shareLinksOff'))).toBeTruthy();
+  });
+  it('can still lose a link the server cannot show', async () => {
+    open({ [`GET ${LINK}`]: () => link(null) });
+    expect(await screen.findByText(t('shareLinkHidden'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: t('deleteShareLink') })).toBeTruthy();
+  });
+  it('shows a viewer neither, and does not ask for the link', async () => {
+    scopes = ['numbering:view', 'bom:view'];
+    const asked = vi.fn(none);
+    open({ [`GET ${LINK}`]: asked });
+    expect(await screen.findByRole('heading', { name: 'v1 Old' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('renameRelease') })).toBeNull();
+    expect(screen.queryByText(t('shareLink'))).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+  });
+  it('in an archived organization lets those the server allows delete the link, and nobody create one', async () => {
+    scopes = ['numbering:view', 'bom:view'];
+    orgStatus = 'archived';
+    open({ [`GET ${LINK}`]: () => link('to_ken-1') });
+    expect(await screen.findByRole('button', { name: t('deleteShareLink') })).toBeTruthy();
+    cleanup();
+    const asked = vi.fn(() => apiError(403, 'forbidden'));
+    open({ [`GET ${LINK}`]: asked });
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(await screen.findByRole('heading', { name: 'v1 Old' })).toBeTruthy();
+    expect(screen.queryByText(t('shareLink'))).toBeNull();
+  });
+  it('opens from its share link without sending who is asking', async () => {
+    const auth: (string | null)[] = [];
+    renderApp('/shared/bom-releases/to_ken-1', handlers({
+      'GET /shared/bom-releases/to_ken-1': (r) => {
+        auth.push(r.headers.get('Authorization'));
+        return [200, { orgName: 'Alpha', projectKey: 'ab/26', projectName: 'Robot 26', release }];
+      },
+    }));
+    expect(await screen.findByRole('heading', { name: 'v1 Old' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Robot 26' })).toBeTruthy();
+    expect(screen.getAllByText('Side plate').length).toBeGreaterThan(0);
+    expect(auth).toEqual([null]);
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+  });
+  it('says when a share link does not work', async () => {
+    renderApp('/shared/bom-releases/gone', handlers({ 'GET /shared/bom-releases/gone': none }));
+    expect(await screen.findByText(t('sharedNotFound.title'))).toBeTruthy();
+  });
 });

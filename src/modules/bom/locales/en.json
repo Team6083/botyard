@@ -117,8 +117,8 @@
   "deleteRuleBody": "Parts that follow the rule for “{{name}}” lose the spares it gives them.",
   "release": "Release",
   "releaseTitle": "Release the BOM",
-  "releaseHelp_one": "Saves the current BOM ({{count}} line) as a version that can never be changed or deleted.",
-  "releaseHelp_other": "Saves the current BOM ({{count}} lines) as a version that can never be changed or deleted.",
+  "releaseHelp_one": "Saves the current BOM ({{count}} line) as a version that can never be deleted. Only its label can be changed later.",
+  "releaseHelp_other": "Saves the current BOM ({{count}} lines) as a version that can never be deleted. Only its label can be changed later.",
   "released": "Released v{{no}}",
   "label": "Label",
   "labelHelp": "Optional, for example “Before regionals”.",
@@ -145,5 +145,21 @@
   "kindTag": {
     "partbook": "COTs",
     "custom": "Custom"
+  },
+  "renameRelease": "Rename",
+  "renameReleaseTitle": "Rename v{{no}}",
+  "shareLink": "Share link",
+  "shareLinkHelp": "Anyone with the link can see this version, without signing in. They cannot see anything else of the project.",
+  "createShareLink": "Create link",
+  "shareLinkCreated": "Link created",
+  "shareLinkCreatedBy": "Created by {{name}}, {{at}}",
+  "shareLinkHidden": "The link still works, but the server can no longer show it. Delete it and create a new one if you need the address.",
+  "shareLinksOff": "The server did not accept this. Share links may be turned off.",
+  "deleteShareLink": "Delete link",
+  "deleteShareLinkTitle": "Delete this link?",
+  "deleteShareLinkBody": "It stops working at once for everyone who has it. A new link will have a different address.",
+  "sharedNotFound": {
+    "title": "This link does not work",
+    "body": "It may have been deleted, or part of the address is missing. Ask the person who sent it for a new one."
   }
 }

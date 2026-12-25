@@ -1,9 +1,24 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { body, usePartNumbers, type PartNumbersClient, type Project } from '../../api/part-numbers/client';
+import { partNumbersBuild } from '../../api/builds';
+import { hasCode } from '../../api/errors';
+import { createAnonymousFetch } from '../../api/fetch';
+import { body, usePartNumbers, type BomShareLink, type PartNumbersClient, type Project } from '../../api/part-numbers/client';
 import { useSession } from '../../auth/useSession';
 import { useProject } from '../projects/useProject';
 
 type ProjectKey = Pick<Project, 'orgKey' | 'key'>;
+
+/** A share link has no version: its ETag, sent back as it is, names this one link. */
+export type ShareLink = BomShareLink & { etag: string };
+
+const anonymousFetch = createAnonymousFetch(partNumbersBuild.record);
+
+/** A release through its share link. */
+export const sharedReleaseQuery = (api: PartNumbersClient, token: string) =>
+  queryOptions({
+    queryKey: ['part-numbers', 'shared', token],
+    queryFn: ({ signal }) => body(api.GET('/shared/bom-releases/{token}', { params: { path: { token } }, signal, fetch: anonymousFetch })),
+  });
 
 const bomKey = ({ orgKey, key }: ProjectKey) => ['part-numbers', 'projects', orgKey, key, 'bom'] as const;
 
@@ -45,8 +60,20 @@ export function bomQueries(api: PartNumbersClient, project: ProjectKey) {
       queryOptions({
         queryKey: [...key, 'releases', releaseNo],
         queryFn: ({ signal }) => body(api.GET('/projects/{org}/{proj}/bom/releases/{releaseNo}', { params: { path: { ...path, releaseNo } }, signal })),
-        // Never changes.
-        staleTime: Infinity,
+      }),
+    /** The share link of a release; null when it has none. Only for those who may manage it, others get a 403. */
+    shareLink: (releaseNo: number) =>
+      queryOptions({
+        queryKey: [...key, 'releases', releaseNo, 'share-link'],
+        queryFn: async ({ signal }): Promise<ShareLink | null> => {
+          try {
+            const { data, response } = await api.GET('/projects/{org}/{proj}/bom/releases/{releaseNo}/share-link', { params: { path: { ...path, releaseNo } }, signal });
+            return { ...(data as BomShareLink), etag: response.headers.get('ETag') ?? '' };
+          } catch (error) {
+            if (hasCode(error, 'not_found')) return null;
+            throw error;
+          }
+        },
       }),
   };
 }
