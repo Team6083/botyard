@@ -62,16 +62,17 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await page.getByRole('navigation', { name: 'Assemblies' }).getByRole('link', { name: 'Swerve module' }).click();
   await addLine(page, 'Part or assembly', 'Part or assembly', 'Wheel', '1');
   await addLine(page, 'Partbook COTs', 'Partbook COTs', 'Ball bearing 608', '3');
-  await expect(row(page, 'Ball bearing 608')).toContainText('Example Bearings / EB-608');
-  await expect(row(page, 'Ball bearing 608')).toContainText('Other Bearings / OB-608');
+  // The row has only the name; the rest is behind it.
+  await expect(row(page, 'Ball bearing 608')).not.toContainText('EB-608');
   await page.getByRole('button', { name: 'Ball bearing 608', exact: true }).click();
-  await expect(dialog(page)).toContainText('Hardware / Bearings');
-  await expect(dialog(page)).toContainText('8 mm');
-  await expect(dialog(page)).toContainText('OB-608-2RS');
+  for (const text of ['Hardware / Bearings', '8 mm', 'EB-608', 'OB-608-2RS', 'Pack of 10 pcs']) await expect(dialog(page)).toContainText(text);
   await expect(dialog(page).getByRole('link', { name: 'SHOP-1' })).toHaveAttribute('href', 'https://shop.example.org/1');
+  await expect(page.getByText('Added', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: 'e2e/screenshots/part-details-desktop.png', animations: 'disabled' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: 'e2e/screenshots/part-details-dark-desktop.png', animations: 'disabled' });
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 412, height: 839 });
-  await expect(dialog(page)).toContainText('SHOP-1');
   await page.screenshot({ path: 'e2e/screenshots/part-details-phone.png', animations: 'disabled' });
   await page.setViewportSize({ width: 1280, height: 720 });
   await dialog(page).getByRole('button', { name: 'Close' }).click();
@@ -119,7 +120,7 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await dialog(page).getByRole('button', { name: 'Add' }).click();
   await expect(row(page, 'Hardware')).toContainText('10%');
   await page.getByRole('tab', { name: 'Totals' }).click();
-  await expect(row(page, 'Ball bearing 608').getByRole('cell').nth(4)).toHaveText('22');
+  await expect(row(page, 'Ball bearing 608').getByRole('cell').nth(3)).toHaveText('22');
 
   await rowAction(page, 'Wheel', 'Override');
   await dialog(page).getByLabel('Material').selectOption({ label: 'Aluminium 6061' });

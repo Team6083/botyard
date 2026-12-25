@@ -8,13 +8,12 @@ import { CopyText } from '../../components/CopyText';
 import { revisionText } from '../parts/itemForm';
 import { downloadCsv, itemsCsv, purchasedCsv } from './csv';
 import { ChildName } from './LineChild';
-import { Makers } from './PartDetails';
 
 interface Props {
   totals: BomTotals;
   /** What the names of the exported files start with. */
   exportName: string;
-  /** The purchased parts of a release's snapshot, whose links and notes go into the export. */
+  /** The purchased parts of a release's snapshot, which have the links and notes of custom ones. */
   purchasedDetails?: BomRelease['snapshot']['purchased'];
   /** The overrides behind the totals, which only say so for spares: here they mark the materials. */
   overrides?: readonly { targetKind: string; targetId: string; materialId?: string | null; material?: unknown }[];
@@ -76,8 +75,7 @@ export function TotalsTables({ totals, exportName, purchasedDetails, overrides =
     ...numbers,
   ];
   const purchasedColumns: DataColumn<BomTotalsPurchased>[] = [
-    { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind={r.kind} child={r} /> },
-    { key: 'maker', header: t('maker'), cell: (r) => <Makers child={r} /> },
+    { key: 'name', header: t('name'), priority: 'primary', cell: (r) => <ChildName kind={r.kind} child={purchasedDetails?.find((d) => d.kind === r.kind && d.id === r.id) ?? r} /> },
     ...numbers,
   ];
   return (

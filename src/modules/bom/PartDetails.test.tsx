@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { CurrentSession } from '../../auth/useSession';
 import i18n from '../../i18n';
@@ -46,33 +46,35 @@ it('lists every maker, and tells none from not known', () => {
   expect(makers({})).toEqual([]);
 });
 
-it('shows the first makers in the table and everything else in the details', async () => {
+const open = async (table: Awaited<ReturnType<typeof show>>, name: string) => {
+  fireEvent.click(table.getByRole('button', { name }));
+  return within(await screen.findByRole('dialog', { name }));
+};
+
+it('shows only the name in the table, and everything about the part behind it', async () => {
   const table = await show({ name: '608 bearing', part: part() });
-  expect(table.getByText('SKF / 608-2Z')).toBeTruthy();
-  expect(table.queryByText('NSK / F-608')).toBeNull();
-  fireEvent.click(table.getByRole('button', { name: t('moreMakersOf', { count: 1, name: '608 bearing' }) }));
-  const d = within(await screen.findByRole('dialog', { name: '608 bearing' }));
-  expect(d.getByText('Category')).toBeTruthy();
-  expect(d.getByText('Hardware / Bearings')).toBeTruthy();
-  expect(d.getByText('8 mm')).toBeTruthy();
-  const rows = (name: string) => within(d.getByRole('table', { name })).getAllByRole('row').slice(1).map((r) => r.textContent!.replaceAll('No value', ''));
-  expect(rows(t('maker'))).toEqual(['SKF608-2Z—', `${t('companyGone')}608ZZ—`, 'NSKF-608—']);
-  expect(rows(t('suppliers'))).toEqual([`Shop123-456608-2Z10 ${t('pieces')}—`, `Storestore.example${t('inactiveModel')}1 boxBox of 50`]);
+  expect(table.queryByText(/608-2Z/)).toBeNull();
+  const d = await open(table, '608 bearing');
+  for (const text of [t('category'), 'Hardware / Bearings', '8 mm', '2RS', 'F-608', t('companyGone')]) expect(d.getByText(text)).toBeTruthy();
+  expect(d.getByText(t('forModel', { model: '608-2Z' }))).toBeTruthy();
+  expect(d.getByText(t('forModel', { model: t('inactiveModel') }))).toBeTruthy();
+  expect(d.getByText(t('packOf', { quantity: '10', unit: t('pieces') }))).toBeTruthy();
+  expect(d.getByText(t('packOf', { quantity: '1', unit: 'box' }))).toBeTruthy();
   // Only web addresses become links.
   expect(d.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['https://skf.example/608', 'https://shop.example/123', 'https://store.example/x']);
 });
 
-it('opens the details from the name, also without makers or suppliers', async () => {
-  const table = await show({ name: 'Bolt', part: part({ name: 'Bolt', manufacturerParts: [], supplierParts: [], parameters: [] }) });
-  fireEvent.click(table.getByRole('button', { name: 'Bolt' }));
-  const d = within(await screen.findByRole('dialog', { name: 'Bolt' }));
-  expect(d.getByText(t('noMakers'))).toBeTruthy();
-  expect(d.getByText(t('noSuppliers'))).toBeTruthy();
-  expect(d.queryByText(t('specifications'))).toBeNull();
+it('leaves out what partbook does not have', async () => {
+  const d = await open(await show({ name: 'Bolt', part: part({ manufacturerParts: [], supplierParts: [], parameters: [] }) }), 'Bolt');
+  for (const key of ['specifications', 'maker', 'suppliers']) expect(d.queryByText(t(key))).toBeNull();
 });
 
-it('keeps the brand and model of a part that was not read again yet', async () => {
-  const table = await show({ name: 'Old bearing', brand: 'NSK', model: '608' });
-  expect(table.getByText('NSK / 608')).toBeTruthy();
-  expect(table.queryByRole('button', { name: 'Old bearing' })).toBeNull();
+it('shows the brand and model of a part without details, and only text when nothing is known', async () => {
+  const d = await open(await show({ name: 'Old bearing', brand: 'NSK', model: '608' }), 'Old bearing');
+  expect(d.getByText('NSK')).toBeTruthy();
+  expect(d.getByText('608')).toBeTruthy();
+  cleanup();
+  const table = await show({ name: 'Mystery' });
+  expect(table.getByText('Mystery')).toBeTruthy();
+  expect(table.queryByRole('button', { name: 'Mystery' })).toBeNull();
 });
