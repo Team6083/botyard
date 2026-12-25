@@ -10,6 +10,7 @@ import { useDialogTarget } from '../../components/useDialogTarget';
 import { useCan } from '../projects/useProject';
 import { useChildName } from './LineChild';
 import { OverrideDialog, type OverrideTarget } from './OverrideDialog';
+import { MissingFromTotals } from './MissingFromTotals';
 import { useBomMutation, useBomQueries } from './queries';
 import { SparesCell } from './SparesCell';
 import { TotalsTables } from './TotalsTables';
@@ -32,6 +33,7 @@ export function TotalsPage() {
   return (
     <Stack gap="6">
       <ErrorAlert error={refresh.error} />
+      <MissingFromTotals />
       <TotalsTables
         totals={totals.data}
         overrides={overrides.data}

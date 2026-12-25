@@ -193,3 +193,20 @@ test('releasing a draft someone changed asks to load the latest', async ({ page,
   await dialog(page).getByRole('button', { name: 'Release', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'v1' })).toBeVisible();
 });
+
+test('a new assembly missing from the totals is named there and counts once it has a quantity', async ({ page, request }) => {
+  const { base } = await project(page, request);
+  await page.goto(`${base}/bom/totals`);
+  await expect(page.getByText('2 items have no quantity yet, so the totals leave them out')).toBeVisible();
+  await page.screenshot({ path: 'e2e/screenshots/bom-unused-totals-desktop.png', fullPage: true, animations: 'disabled' });
+  await page.getByRole('link', { name: /: Swerve module$/ }).click();
+  await expect(row(page, 'Swerve module')).toContainText('No quantity yet');
+  await page.screenshot({ path: 'e2e/screenshots/bom-unused-lines-desktop.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.screenshot({ path: 'e2e/screenshots/bom-unused-lines-phone.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await editCell(page, 'Quantity of Swerve module', '4');
+  await expect(row(page, 'Swerve module')).not.toContainText('No quantity yet');
+  await page.getByRole('tab', { name: 'Totals' }).click();
+  await expect(row(page, 'Swerve module').getByRole('cell').nth(4)).toHaveText('4');
+});

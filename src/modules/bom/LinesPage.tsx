@@ -20,8 +20,20 @@ import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { ChildName, makerText, useChildName } from './LineChild';
 import { assemblyBomPath } from './paths';
 import { useBomMutation, useBomQueries } from './queries';
+import { unusedItems } from './unused';
 
 const quantityText = wholeNumber(1, 9999);
+
+/** A line, or an item of the assembly that has none yet: that one shows quantity 0, and typing a quantity adds its line. */
+type Row = Pick<BomLine, 'childKind' | 'childId' | 'child' | 'quantity' | 'note'> & { line?: BomLine };
+
+const unusedRow = (item: Item): Row => ({
+  childKind: 'item',
+  childId: item.id,
+  child: { partNumber: item.partNumber, name: item.name, type: item.type, status: item.status },
+  quantity: 0,
+  note: '',
+});
 
 /** What each assembly uses: the assemblies on the left, the lines of the chosen one on the right. */
 export function LinesPage() {
@@ -93,11 +105,18 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
     if (!line) throw new ApiError(404, 'not_found', '', {});
     return body(api.PATCH('/projects/{org}/{proj}/bom/lines/{lineId}', { params: { path: { ...path, lineId: id }, header: ifMatch(line.version) }, body: patch }));
   }, { inline: true });
+  const add = useBomMutation((api, path, { childId, quantity }: { childId: string; quantity: number }) =>
+    body(api.POST('/projects/{org}/{proj}/bom/lines', { params: { path }, body: { parentItemId: assembly.id, childKind: 'item', childId, quantity, note: '' } })),
+  { inline: true });
   const own = lines.filter((l) => l.parentItemId === assembly.id);
   const load = async (id: string) => (await query.refetch({ throwOnError: true })).data?.find((l) => l.id === id);
   const active = assembly.status === 'active';
+  const rows: Row[] = [
+    ...own.map((line) => ({ ...line, line })),
+    ...(active ? unusedItems(items, lines).filter((i) => i.parentId === assembly.id).map(unusedRow) : []),
+  ];
 
-  const columns: DataColumn<BomLine>[] = [
+  const columns: DataColumn<Row>[] = [
     {
       key: 'name',
       header: t('name'),
@@ -109,7 +128,11 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
             kind={l.childKind}
             child={l.child}
             to={item && itemPath(project, item)}
-            extra={l.problems.includes('outside_subtree') && <Badge colorPalette="red">{t('outsideSubtree')}</Badge>}
+            extra={
+              l.line
+                ? l.line.problems.includes('outside_subtree') && <Badge colorPalette="red">{t('outsideSubtree')}</Badge>
+                : <Badge colorPalette="orange">{t('noQuantity')}</Badge>
+            }
           />
         );
       },
@@ -132,7 +155,7 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
             display={l.quantity.toLocaleString()}
             label={t('quantityOf', { name: childName(l.childKind, l.child) })}
             validate={(v) => (quantityText.safeParse(v).success ? undefined : t('quantityInvalid'))}
-            onSave={(v) => save.mutateAsync({ id: l.id, patch: { quantity: Number(v) } })}
+            onSave={(v) => (l.line ? save.mutateAsync({ id: l.line.id, patch: { quantity: Number(v) } }) : add.mutateAsync({ childId: l.childId, quantity: Number(v) }))}
           />
         );
       },
@@ -141,14 +164,15 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
       key: 'note',
       header: t('note'),
       cell: (l) => {
-        if (!canEdit) return l.note && <Text whiteSpace="pre-wrap">{l.note}</Text>;
+        const { line } = l;
+        if (!canEdit || !line) return l.note && <Text whiteSpace="pre-wrap">{l.note}</Text>;
         return (
           <EditableCell
             multiline
             value={l.note}
             maxLength={500}
             label={t('noteOf', { name: childName(l.childKind, l.child) })}
-            onSave={(note) => save.mutateAsync({ id: l.id, patch: { note } })}
+            onSave={(note) => save.mutateAsync({ id: line.id, patch: { note } })}
           />
         );
       },
@@ -171,14 +195,15 @@ function AssemblyLines({ assembly, items, lines }: { assembly: Item; items: Item
       />
       <DataTable
         aria-label={t('linesOf', { name: assembly.name })}
-        rows={own}
+        rows={rows}
         columns={columns}
-        getRowId={(l) => l.id}
+        // Not the line's id: a row stays the same one when typing a quantity adds its line.
+        getRowId={(l) => `${l.childKind} ${l.childId}`}
         emptyCell="—"
         empty={<EmptyState icon={<LuListTree />} title={t('noLines')} description={canEdit && active ? t('noLinesHelp') : undefined} />}
-        rowActions={canEdit ? (l) => [
-          { value: 'delete', label: t('common:actions.delete'), icon: <LuTrash2 />, danger: true, onSelect: () => deleting.show(l) },
-        ] : undefined}
+        rowActions={canEdit ? ({ line }) => (line ? [
+          { value: 'delete', label: t('common:actions.delete'), icon: <LuTrash2 />, danger: true, onSelect: () => deleting.show(line) },
+        ] : []) : undefined}
       />
       <AddLineDialog open={adding} onClose={() => setAdding(false)} assembly={assembly} items={items} lines={own} />
       {deleting.target && (

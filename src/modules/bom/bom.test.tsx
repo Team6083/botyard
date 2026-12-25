@@ -79,6 +79,50 @@ describe('draft', () => {
   });
 });
 
+describe('items no assembly uses', () => {
+  it('are named on the totals, with a link to the assembly to add them to', async () => {
+    renderApp(`${BOM}/totals`, handlers());
+    expect(await screen.findByText(t('notInTotals', { count: 1 }))).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Robot: Drivetrain' }).getAttribute('href')).toBe(`${BOM}?assembly=A-0000`);
+    // Used by the drivetrain; adding that is enough.
+    expect(screen.queryByRole('link', { name: 'Drivetrain: Side plate' })).toBeNull();
+  });
+  it('show quantity 0 in their assembly, and typing a quantity adds the line', async () => {
+    const sent: unknown[] = [];
+    let lines = [line];
+    renderApp(BOM, handlers({
+      [`GET ${BOM}/lines`]: () => [200, { items: lines }],
+      [`POST ${BOM}/lines`]: async (r) => {
+        sent.push(await r.json());
+        const added: BomLine = { ...line, id: 'l2', parentItemId: 'top', childId: 'drive', quantity: 4, child: { partNumber: 'ab-26-A-0100', name: 'Drivetrain', type: 'assembly', status: 'active' } };
+        lines = [line, added];
+        return [201, added];
+      },
+    }));
+    const label = t('quantityOf', { name: 'Drivetrain' });
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByText(t('noQuantity'))).toBeTruthy();
+    // There is no line to delete or to note something on.
+    expect(table.queryByRole('button', { name: /actions/i })).toBeNull();
+    fireEvent.click(table.getByRole('button', { name: `${label}: 0` }));
+    const input = await table.findByRole('textbox', { name: label });
+    fireEvent.change(input, { target: { value: '4' } });
+    await act(async () => undefined);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(await table.findByRole('button', { name: `${label}: 4` })).toBeTruthy();
+    expect(sent).toEqual([{ parentItemId: 'top', childKind: 'item', childId: 'drive', quantity: 4, note: '' }]);
+    expect(table.queryByText(t('noQuantity'))).toBeNull();
+    expect(table.getByRole('button', { name: /actions/i })).toBeTruthy();
+  });
+  it('cannot be given a quantity by a viewer', async () => {
+    scopes = ['numbering:view', 'bom:view'];
+    renderApp(BOM, handlers());
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByText(t('noQuantity'))).toBeTruthy();
+    expect(table.queryByRole('button', { name: /^Quantity/ })).toBeNull();
+  });
+});
+
 describe('releasing', () => {
   it('sends the version of the draft on screen, and shows what blocks it', async () => {
     const sent: (string | null)[] = [];
@@ -161,6 +205,9 @@ describe('editing in the table', () => {
     // The field takes in what was typed before the next key.
     await act(async () => undefined);
     fireEvent.keyDown(input, { key: 'Enter' });
+    // The focus goes back to the text in the next frame; a field opened before that would be closed by it.
+    await act(async () => undefined);
+    await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
     return table;
   };
   const quantity = t('quantityOf', { name: 'Side plate' });
