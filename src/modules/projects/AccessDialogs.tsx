@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isVersionConflict } from '../../api/errors';
 import { body, usePartNumbers, type Binding, type Role } from '../../api/part-numbers/client';
+import { nameProfile, subjectName } from '../../api/part-numbers/personName';
 import { useBase } from '../../api/useBase';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { AppDialog, DialogForm } from '../../components/ui/dialog';
@@ -122,7 +123,7 @@ function PersonField({ onChange, errorText }: { onChange: (id: string) => void; 
   }, [text]);
   const users = useQuery({
     queryKey: ['part-numbers', 'users', query],
-    queryFn: async ({ signal }) => (await body(api.GET('/users', { params: { query: { query: query || undefined, limit: 20 } }, signal }))).items,
+    queryFn: async ({ signal }) => (await body(api.GET('/users', { params: { query: { query: query || undefined, limit: 20 } }, signal }))).items.map((u) => ({ ...nameProfile(u), id: u.id, email: u.email })),
     placeholderData: keepPreviousData,
   });
   return (
@@ -150,7 +151,7 @@ interface EditProps extends Props {
 export function EditAccessDialog({ open, onClose, ...props }: EditProps) {
   const { t } = useTranslation('projects');
   return (
-    <AppDialog open={open} onClose={onClose} title={t('editAccess', { name: props.binding.subjectDisplay })}>
+    <AppDialog open={open} onClose={onClose} title={t('editAccess', { name: subjectName(props.binding) })}>
       <EditAccessForm {...props} onClose={onClose} />
     </AppDialog>
   );

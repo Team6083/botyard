@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { LuTag } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import type { BomReleaseSummary } from '../../api/part-numbers/client';
+import { personName } from '../../api/part-numbers/personName';
 import { pageState } from '../../components/PageStates';
 import { RouteAnchor } from '../../components/RouteLinks';
 import { useProject } from '../projects/useProject';
@@ -25,7 +26,7 @@ export function ReleasesPage() {
   const columns: DataColumn<BomReleaseSummary>[] = [
     { key: 'no', header: t('version'), priority: 'primary', cell: (r) => <RouteAnchor to={releasePath(project, r.releaseNo)}>{releaseName(r)}</RouteAnchor> },
     { key: 'at', header: t('releasedAt'), cell: (r) => new Date(r.releasedAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) },
-    { key: 'by', header: t('releasedBy'), cell: (r) => r.releasedBy?.name },
+    { key: 'by', header: t('releasedBy'), cell: (r) => r.releasedBy && personName(r.releasedBy) },
     { key: 'warnings', header: t('warnings'), cell: (r) => r.warnings.length > 0 && <Badge colorPalette="orange">{t('warningCount', { count: r.warnings.reduce((n, w) => n + w.ids.length, 0) })}</Badge> },
   ];
   return (

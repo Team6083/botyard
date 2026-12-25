@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { LuArrowLeft, LuEllipsis, LuPackage, LuPencil, LuPlus } from 'react-icons/lu';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { usePartNumbers, type Item } from '../../api/part-numbers/client';
+import { personName } from '../../api/part-numbers/personName';
 import { CopyText } from '../../components/CopyText';
 import { PageError, PageSkeleton } from '../../components/PageStates';
 import { RouteAnchor, RouteButton } from '../../components/RouteLinks';
@@ -145,7 +146,7 @@ function useFacts(item: Item, items: readonly Item[], parent: Item | undefined):
     facts.push({ label: t('source'), value: link(items.find((i) => i.id === item.sourceId)) });
   }
   // Left out for anonymous visitors.
-  facts.push({ label: t('createdAt'), value: item.createdBy ? t('createdBy', { date: day(item.createdAt), name: item.createdBy.name }) : day(item.createdAt) });
+  facts.push({ label: t('createdAt'), value: item.createdBy ? t('createdBy', { date: day(item.createdAt), name: personName(item.createdBy) }) : day(item.createdAt) });
   return facts;
 }
 

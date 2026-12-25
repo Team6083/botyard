@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn, unique } from './support/app';
+import { apiOf, signIn, unique } from './support/app';
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const row = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
@@ -57,6 +57,11 @@ test('an admin sets up an organization, a project and its access', async ({ page
   await page.getByRole('option', { name: /Eva Editor/ }).click();
   await dialog(page).getByRole('button', { name: 'Add' }).click();
   await expect(row(page, 'Eva Editor')).toContainText('Viewer');
+  // The name shown is built from these claims; without them it would quietly fall back to the recorded name.
+  const api = await apiOf(page, page.request);
+  expect(await api('GET', `${base}/bindings`)).toMatchObject({
+    items: [{ subjectProfile: { given_name: 'Eva', family_name: 'Editor' }, createdBy: { profile: { given_name: 'Ada', family_name: 'Admin' } } }],
+  });
   await eva.goto(base);
   await expect(eva.getByRole('heading', { name: 'Setup robot' }).first()).toBeVisible();
   await expect(eva.getByRole('tab', { name: 'Settings' })).toHaveCount(0);

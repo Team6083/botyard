@@ -3,6 +3,7 @@ import { DataTable, FactList, TitleBar, type DataColumn, type Fact } from '@team
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BomChildKind, BomRelease, ItemType } from '../../api/part-numbers/client';
+import { personName } from '../../api/part-numbers/personName';
 import { ChildName, useChildName, type NamedChild } from './LineChild';
 import { releaseName } from './paths';
 import { SpareRulesTable } from './SpareRulesTable';
@@ -35,7 +36,7 @@ export function ReleaseView({ release, exportName, start, end, children }: Props
   const facts: Fact[] = [
     { label: t('releasedAt'), value: new Date(release.releasedAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) },
     // Left out for anonymous visitors.
-    ...(release.releasedBy ? [{ label: t('releasedBy'), value: release.releasedBy.name }] : []),
+    ...(release.releasedBy ? [{ label: t('releasedBy'), value: personName(release.releasedBy) }] : []),
     ...(release.note ? [{ label: t('note'), value: <Text whiteSpace="pre-wrap">{release.note}</Text> }] : []),
   ];
   const lineColumns: DataColumn<Snapshot['lines'][number]>[] = [

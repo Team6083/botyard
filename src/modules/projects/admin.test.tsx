@@ -105,6 +105,22 @@ describe('changing the prefix', () => {
 });
 
 describe('access', () => {
+  it('shows people by their current name claims, in the table and in the search', async () => {
+    const profile = { name: '怡君 林', given_name: '怡君', family_name: '林' };
+    renderApp(SETTINGS, handlers({
+      [`GET ${P}/bindings`]: () => [200, { items: [{ ...binding, subjectType: 'user', subject: 'sub-lin', subjectDisplay: '怡君 林', subjectProfile: profile, createdBy: { id: 'u', name: 'Old name', profile: { name: 'Ada' } } }] }],
+      'GET /users': () => [200, { items: [{ id: 'sub-lin', name: '怡君 林', email: 'lin@example.org', profile }] }],
+    }));
+    const row = (await screen.findByText('林怡君')).closest('tr')!;
+    expect(row.textContent).toContain('Ada');
+    expect(row.textContent).not.toContain('Old name');
+    fireEvent.click(screen.getByRole('button', { name: t('addAccess') }));
+    const box = (await dialog()).getByRole('combobox', { name: new RegExp(`^${t('person')}`) });
+    fireEvent.focus(box);
+    fireEvent.click(box);
+    type(box, '林怡君');
+    expect(await screen.findByRole('option', { name: /林怡君/ })).toBeTruthy();
+  });
   it('adds a person found by the server search', async () => {
     const queries: (string | null)[] = [];
     let body: unknown;

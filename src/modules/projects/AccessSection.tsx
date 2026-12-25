@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuPencil, LuPlus, LuTrash2, LuUsers } from 'react-icons/lu';
 import { usePartNumbers, type Binding } from '../../api/part-numbers/client';
+import { personName, subjectName } from '../../api/part-numbers/personName';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useDialogTarget } from '../../components/useDialogTarget';
@@ -29,13 +30,13 @@ export function AccessSection({ scope, readOnly = false }: { scope: BindingScope
       priority: 'primary',
       cell: (b) => (
         <HStack wrap="wrap">
-          <Text>{b.subjectDisplay}</Text>
+          <Text>{subjectName(b)}</Text>
           <Badge variant="outline">{t(`subject.${b.subjectType}`)}</Badge>
         </HStack>
       ),
     },
     { key: 'role', header: t('role'), width: '10rem', cell: (b) => t(`roles.${b.role}`) },
-    { key: 'by', header: t('givenBy'), width: '14rem', cell: (b) => b.createdBy.name },
+    { key: 'by', header: t('givenBy'), width: '14rem', cell: (b) => personName(b.createdBy) },
   ];
   return (
     <Stack gap="3" as="section">
@@ -74,7 +75,7 @@ export function AccessSection({ scope, readOnly = false }: { scope: BindingScope
           open={deleting.open}
           onClose={deleting.close}
           title={t('deleteAccessTitle')}
-          body={t('deleteAccessBody', { name: deleting.target.subjectDisplay })}
+          body={t('deleteAccessBody', { name: subjectName(deleting.target) })}
           target={deleting.target}
           load={() => load(deleting.target!.id)}
           remove={remove}

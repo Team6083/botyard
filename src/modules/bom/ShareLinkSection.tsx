@@ -4,6 +4,7 @@ import { TitleBar, toaster } from '@team6083/ui';
 import { useTranslation } from 'react-i18next';
 import { hasCode } from '../../api/errors';
 import { body } from '../../api/part-numbers/client';
+import { personName } from '../../api/part-numbers/personName';
 import { useSession } from '../../auth/useSession';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { CopyText } from '../../components/CopyText';
@@ -57,7 +58,7 @@ function ShareLinkContent({ releaseNo, canCreate }: { releaseNo: number; canCrea
               <CopyText value={`${window.location.origin}${withBase(sharedReleasePath(link.token))}`} label={t('shareLink')} />
             )}
             <Text color="fg.muted" textStyle="sm">
-              {t('shareLinkCreatedBy', { name: link.createdBy.name, at: new Date(link.createdAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) })}
+              {t('shareLinkCreatedBy', { name: personName(link.createdBy), at: new Date(link.createdAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) })}
             </Text>
           </Card.Body>
         </Card.Root>
