@@ -25,10 +25,12 @@ interface Props {
   sparesCell?: (row: BomTotalsItem | BomTotalsPurchased) => ReactNode;
   /** Beside the heading of the purchased parts. */
   purchasedEnd?: ReactNode;
+  /** Under that heading: what the action beside it does. */
+  purchasedHelp?: ReactNode;
 }
 
 /** How many of everything the whole machine needs: the team's own parts, then the purchased ones. */
-export function TotalsTables({ totals, exportName, purchasedDetails, overrides = [], itemLink, itemActions, purchasedActions, sparesCell, purchasedEnd }: Props) {
+export function TotalsTables({ totals, exportName, purchasedDetails, overrides = [], itemLink, itemActions, purchasedActions, sparesCell, purchasedEnd, purchasedHelp }: Props) {
   const { t } = useTranslation('bom');
   const materialSet = new Set(overrides.filter((o) => o.targetKind === 'item' && (o.materialId || o.material)).map((o) => o.targetId));
 
@@ -97,6 +99,7 @@ export function TotalsTables({ totals, exportName, purchasedDetails, overrides =
       <Stack gap="3" as="section">
         <TitleBar
           title={t('purchased')}
+          description={purchasedHelp}
           end={
             <HStack>
               {purchasedEnd}

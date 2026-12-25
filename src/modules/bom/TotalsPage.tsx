@@ -29,6 +29,7 @@ export function TotalsPage() {
   const wait = pageState(totals);
   if (wait || !totals.data) return wait;
 
+  const canSync = canEdit && totals.data.purchased.some((p) => p.kind === 'partbook');
   const adjust = (target: OverrideTarget) => [
     { value: 'adjust', label: t('adjust'), icon: <LuSlidersHorizontal />, onSelect: () => adjusting.show(target) },
   ];
@@ -47,7 +48,8 @@ export function TotalsPage() {
         } : undefined}
         itemActions={canEdit ? (r) => (r.type === 'part' ? adjust({ kind: 'item', id: r.itemId, name: r.name }) : []) : undefined}
         purchasedActions={canEdit ? (r) => adjust({ kind: r.kind, id: r.id, name: childName(r.kind, r) }) : undefined}
-        purchasedEnd={canEdit && totals.data.purchased.some((p) => p.kind === 'partbook') && (
+        purchasedHelp={canSync && t('refreshHelp')}
+        purchasedEnd={canSync && (
           <Button
             size="sm"
             variant="outline"

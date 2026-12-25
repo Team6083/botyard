@@ -394,3 +394,25 @@ describe('a release', () => {
     expect(await screen.findByText(t('sharedNotFound.title'))).toBeTruthy();
   });
 });
+
+it('says what syncing with partbook does, only where there is something to sync', async () => {
+  const part = (kind: string) => ({ ...totals, purchased: [{ kind, id: 'x', name: 'Bearing', brand: 'NSK', model: '608', total: 1, spares: 0, required: 1, spareSource: 'none' }] });
+  let answer = part('custom');
+  let synced = 0;
+  const more: Handlers = {
+    [`GET ${BOM}/totals`]: () => [200, answer],
+    [`POST ${BOM}/partbook-refresh`]: () => {
+      synced++;
+      return [200, { updated: 1 }];
+    },
+  };
+  renderApp(`${BOM}/totals`, handlers(more));
+  expect(await screen.findByText('Bearing')).toBeTruthy();
+  expect(screen.queryByText(t('refreshHelp'))).toBeNull();
+  cleanup();
+  answer = part('partbook');
+  renderApp(`${BOM}/totals`, handlers(more));
+  expect(await screen.findByText(t('refreshHelp'))).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: t('refresh') }));
+  await waitFor(() => expect(synced).toBe(1));
+});
