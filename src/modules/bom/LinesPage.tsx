@@ -1,10 +1,10 @@
-import { Badge, Box, Button, Grid, Icon, Stack, Text } from '@chakra-ui/react';
+import { Badge, Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTree, LuPlus, LuTrash2, LuTriangleAlert } from 'react-icons/lu';
-import { Link, useSearchParams } from 'react-router';
+import { LuListTree, LuPlus, LuTrash2 } from 'react-icons/lu';
+import { useSearchParams } from 'react-router';
 import { body, ifMatch, usePartNumbers, type BomLine, type Item } from '../../api/part-numbers/client';
 import { CopyText } from '../../components/CopyText';
 import { pageState } from '../../components/PageStates';
@@ -13,12 +13,11 @@ import { wholeNumber } from '../../components/ui/form';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { itemPath } from '../parts/paths';
 import { itemsQuery } from '../parts/queries';
-import { treeRows } from '../parts/tree';
 import { useCan, useProject } from '../projects/useProject';
 import { AddLineDialog } from './AddLineDialog';
+import { AssemblyNav } from './AssemblyNav';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { ChildName, makerText, useChildName } from './LineChild';
-import { assemblyBomPath } from './paths';
 import { useBomMutation, useBomQueries } from './queries';
 import { unusedItems } from './unused';
 
@@ -47,43 +46,12 @@ export function LinesPage() {
   const selected = assemblies.find((a) => a.code === params.get('assembly')) ?? assemblies.find((a) => a.parentId === null);
   if (!selected) return null;
   return (
-    <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '18rem minmax(0, 1fr)' }} gap="6" alignItems="start">
-      <AssemblyList assemblies={assemblies} lines={lines.data} selected={selected} />
-      <AssemblyLines key={selected.id} assembly={selected} items={items.data} lines={lines.data} />
-    </Grid>
-  );
-}
-
-function AssemblyList({ assemblies, lines, selected }: { assemblies: Item[]; lines: BomLine[]; selected: Item }) {
-  const { t } = useTranslation('bom');
-  const project = useProject();
-  // An obsolete assembly shows only while it still has lines to clean up.
-  const rows = treeRows(assemblies, (a) => a.status === 'active' || lines.some((l) => l.parentItemId === a.id), new Set());
-  return (
-    <Box as="nav" aria-label={t('assemblies')} maxH={{ base: '60', lg: '70vh' }} overflowY="auto" borderWidth="1px" rounded="md" p="1">
-      {rows.map(({ item, depth }) => {
-        const own = lines.filter((l) => l.parentItemId === item.id);
-        const current = item.id === selected.id;
-        return (
-          <Button
-            key={item.id}
-            asChild
-            size="sm"
-            w="full"
-            justifyContent="start"
-            variant={current ? 'subtle' : 'ghost'}
-            ps={`${0.75 + depth}rem`}
-            fontWeight={current ? 'semibold' : 'normal'}
-          >
-            <Link to={assemblyBomPath(project, item)} aria-current={current ? 'page' : undefined}>
-              <Text truncate>{item.name}</Text>
-              {own.some((l) => l.problems.length > 0) && <Icon color="orange.fg" aria-label={t('hasProblems')}><LuTriangleAlert /></Icon>}
-              {own.length > 0 && <Badge ms="auto">{own.length}</Badge>}
-            </Link>
-          </Button>
-        );
-      })}
-    </Box>
+    <Flex direction={{ base: 'column', lg: 'row' }} gap={{ base: '4', lg: '6' }} align={{ base: 'stretch', lg: 'start' }}>
+      <AssemblyNav assemblies={assemblies} lines={lines.data} selected={selected} />
+      <Box flex="1" minW="0">
+        <AssemblyLines key={selected.id} assembly={selected} items={items.data} lines={lines.data} />
+      </Box>
+    </Flex>
   );
 }
 

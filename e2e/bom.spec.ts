@@ -264,3 +264,38 @@ test('a release is renamed and shared with a link that can be deleted', async ({
   await expect(visitor.getByText('This link does not work')).toBeVisible();
   await visitor.context().close();
 });
+
+test('the assembly sidebar collapses to a rail, folds, and is a drawer on a phone', async ({ page, request }) => {
+  const { base, mod, add } = await project(page, request);
+  await add('assembly', mod.id, 'Steering gearbox');
+  await page.goto(`${base}/bom`);
+  const nav = page.getByRole('navigation', { name: 'Assemblies' });
+  const table = page.getByRole('table');
+  await nav.getByRole('button', { name: 'Collapse Swerve module' }).click();
+  await expect(nav.getByRole('link', { name: 'Steering gearbox' })).toHaveCount(0);
+  const docked = (await table.boundingBox())!;
+  await page.getByRole('button', { name: 'Collapse assembly sidebar' }).click();
+  await expect(nav).toBeHidden();
+  const wide = (await table.boundingBox())!;
+  expect(wide.width).toBeGreaterThan(docked.width + 100);
+
+  // The choice lasts; the panel opens over the lines without moving them.
+  await page.reload();
+  await expect(table).toBeVisible();
+  await expect(nav).toBeHidden();
+  await page.getByRole('button', { name: 'Assemblies', exact: true }).hover();
+  await expect(nav).toBeVisible();
+  expect(await table.boundingBox()).toEqual(wide);
+  await page.screenshot({ path: 'e2e/screenshots/bom-rail-desktop.png', animations: 'disabled' });
+  await nav.getByRole('link', { name: 'Swerve module' }).click();
+  await expect(page.getByRole('heading', { name: 'Swerve module' })).toBeVisible();
+  await expect(nav).toBeHidden();
+
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.getByRole('button', { name: 'Assemblies', exact: true }).click();
+  await expect(nav.getByRole('link', { name: 'Steering gearbox' })).toBeVisible();
+  await page.screenshot({ path: 'e2e/screenshots/bom-drawer-phone.png', animations: 'disabled' });
+  await nav.getByRole('link', { name: 'Steering gearbox' }).click();
+  await expect(page.getByRole('heading', { name: 'Steering gearbox' })).toBeVisible();
+  await expect(nav).toHaveCount(0);
+});
