@@ -29,6 +29,7 @@ export type SpareRule = Schemas['SpareRule'];
 export type Binding = Schemas['Binding'];
 export type BindingSubjectType = Schemas['BindingSubjectType'];
 export type Role = Schemas['Role'];
+export type RoleKey = Schemas['RoleKey'];
 export type Visibility = Schemas['Visibility'];
 export type PartbookCategory = Schemas['PartbookCategory'];
 

@@ -25,8 +25,8 @@ export function OrgPage() {
   const [dialog, setDialog] = useState<'edit' | 'project' | 'archive' | 'unarchive' | null>(null);
   const wait = pageState(org, projects);
   if (wait || !org.data || !projects.data) return wait;
-  // The server's own answer, server admins included.
-  const isAdmin = org.data.myRole === 'admin';
+  // What the server grants on the organization; in an archived one that is only viewing.
+  const scopes = org.data.myScopes;
   const archived = org.data.status === 'archived';
   return (
     <Stack gap="8">
@@ -55,7 +55,7 @@ export function OrgPage() {
       <Stack gap="3" as="section">
         <TitleBar
           title={t('projects')}
-          end={isAdmin && !archived && (
+          end={scopes.includes('core:create_project') && (
             <Button size="sm" onClick={() => setDialog('project')}>
               <LuPlus />
               {t('newProject')}
@@ -68,7 +68,7 @@ export function OrgPage() {
           empty={<EmptyState icon={<LuFolderKanban />} title={t('noneInOrg')} />}
         />
       </Stack>
-      {isAdmin && <AccessSection scope={{ org: org.data.key, name: org.data.name }} readOnly={archived} />}
+      {scopes.includes('core:manage_members') && <AccessSection scope={{ org: org.data.key, name: org.data.name }} />}
       <EditOrgDialog open={dialog === 'edit'} onClose={() => setDialog(null)} org={org.data} />
       <OrgStatusDialog open={dialog === 'archive'} onClose={() => setDialog(null)} org={org.data} action="archive" />
       <OrgStatusDialog open={dialog === 'unarchive'} onClose={() => setDialog(null)} org={org.data} action="unarchive" />

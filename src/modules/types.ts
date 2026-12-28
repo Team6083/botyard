@@ -9,8 +9,8 @@ export interface ProjectTab {
   /** i18n key with its namespace, e.g. `parts:tab`. */
   label: string;
   icon: ReactNode;
-  /** Shown only to users with this scope on the project. */
-  scope?: Scope;
+  /** Shown only to users with this scope on the project, or with one of these. */
+  scope?: Scope | Scope[];
   /** Routes relative to the tab. They read the project with useProject(). */
   routes: RouteObject[];
 }

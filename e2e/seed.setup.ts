@@ -10,7 +10,7 @@ setup('seed projects', async ({ page, request }) => {
   await api('POST', '/materials', { name: 'Aluminium 6061' });
   await api('POST', '/orgs/ab/projects', { key: '26', name: 'Robot 26' });
   await api('POST', '/orgs/ab/projects', { key: 'demo', name: 'Demo robot', visibility: 'public' });
-  await api('POST', '/projects/ab/26/bindings', { subjectType: 'group', subject: '/robotics/mech', role: 'editor' });
+  await api('POST', '/projects/ab/26/bindings', { subjectType: 'group', subject: '/robotics/mech', roles: ['editor'] });
 
   const { items } = await api<{ items: ApiItem[] }>('GET', '/projects/ab/demo/items');
   if (items.length > 1) return;

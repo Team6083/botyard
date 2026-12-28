@@ -10,5 +10,5 @@ export const projectsModule: AppModule = {
     { path: '/', element: <HomePage /> },
     { path: '/orgs/:org', element: <OrgPage /> },
   ],
-  projectTabs: [{ path: 'settings', label: 'projects:settings', icon: <LuSettings />, scope: 'numbering:admin', routes: [{ index: true, element: <SettingsPage /> }] }],
+  projectTabs: [{ path: 'settings', label: 'projects:settings', icon: <LuSettings />, scope: ['core:manage_settings', 'core:manage_members'], routes: [{ index: true, element: <SettingsPage /> }] }],
 };

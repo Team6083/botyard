@@ -334,6 +334,16 @@ describe('editing in the table', () => {
     await screen.findByRole('button', { name: new RegExp(`^${t('sparesOf', { name: 'Side plate' })}`) });
     expect(cell()?.textContent).not.toContain(t('overridden'));
   });
+  it('offers a reviewer the release but no editing', async () => {
+    // What the built-in reviewer role grants: viewing and releasing.
+    scopes = ['numbering:view', 'bom:view', 'bom:release', 'core:view'];
+    renderApp(`${BOM}?assembly=A-0100`, handlers());
+    const table = within(await screen.findByRole('table'));
+    expect(screen.getByRole('button', { name: t('release') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('addLine') })).toBeNull();
+    expect(table.queryByRole('button', { name: new RegExp(quantity) })).toBeNull();
+    expect(table.queryByRole('button', { name: /actions/i })).toBeNull();
+  });
   it('offers no editing to a viewer', async () => {
     scopes = ['numbering:view', 'bom:view'];
     renderApp(`${BOM}?assembly=A-0100`, handlers());

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuLayers, LuPencil, LuPlus } from 'react-icons/lu';
 import { usePartNumbers, type Material } from '../../api/part-numbers/client';
-import { pageState } from '../../components/PageStates';
+import { NoAccess, pageState } from '../../components/PageStates';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import { useMaterials } from '../parts/queries';
@@ -18,6 +18,7 @@ export function MaterialsPage() {
   const me = useQuery(meQuery(usePartNumbers()));
   const wait = pageState(me);
   if (wait || !me.data) return wait;
+  if (!me.data.allowed) return <NoAccess />;
   return me.data.isAdmin ? <MaterialList /> : <NotFoundPage />;
 }
 

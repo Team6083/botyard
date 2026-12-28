@@ -70,12 +70,12 @@
   "prefixChanged_other": "Prefix changed; {{count}} items have a new part number",
   "access": "Access",
   "accessOrgHelp": "These people and groups have access to every project of this organization.",
-  "accessProjectHelp": "Access to this project only. Access given on the organization also applies here and cannot be lowered.",
+  "accessProjectHelp": "Access to this project only. Access given on the organization also applies here and cannot be reduced here.",
   "addAccess": "Add access",
   "addAccessTo": "Give access to {{name}}",
   "noAccess": "No access given here yet",
   "who": "Who",
-  "role": "Role",
+  "role": "Roles",
   "givenBy": "Added by",
   "subject": {
     "label": "Give access to",
@@ -87,13 +87,16 @@
   "roles": {
     "viewer": "Viewer",
     "editor": "Editor",
+    "reviewer": "Reviewer",
     "admin": "Admin"
   },
   "roleHelp": {
     "viewer": "Can see everything.",
-    "editor": "Can also create and change items and the BOM.",
-    "admin": "Can also mark items obsolete, release the BOM and manage access."
+    "editor": "Can see everything, and create and change items and the BOM.",
+    "reviewer": "Can see everything and release the BOM. Does not include editing.",
+    "admin": "Can do everything, including releasing the BOM, marking items obsolete, changing settings and managing access."
   },
+  "rolesRequired": "Choose at least one role.",
   "person": "Person",
   "personPlaceholder": "Search by name or email",
   "personHelp": "Only people who have signed in before can be found. Type the start of their name or email.",
@@ -102,7 +105,7 @@
   "realmRoleHelp": "The name of a realm role.",
   "clientRoleHelp": "The client and its role, for example my-app:member.",
   "clientRoleInvalid": "Enter it as client:role.",
-  "editAccess": "Role of {{name}}",
+  "editAccess": "Roles of {{name}}",
   "deleteAccessTitle": "Remove this access?",
   "deleteAccessBody": "“{{name}}” loses the access given here. If it is your own access, you may no longer be able to open this page.",
   "settingsSignIn": "Sign in to change the settings",

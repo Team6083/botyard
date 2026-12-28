@@ -15,17 +15,22 @@ afterEach(() => vi.unstubAllGlobals());
 const t = (key: string, o: Record<string, string | number> = {}) => i18n.t(`projects:${key}`, o);
 const P = '/projects/ab/26';
 const SETTINGS = `${P}/settings`;
+const ADMIN_SCOPES: Scope[] = ['numbering:view', 'numbering:edit', 'numbering:admin', 'core:view', 'core:manage_members', 'core:manage_settings'];
+/** What an org admin holds on the organization. */
+const ORG_ADMIN = { myRoles: ['admin'], myScopes: ['core:view', 'core:manage_members', 'core:manage_settings', 'core:create_project'] satisfies Scope[] };
+const ROLES = ['viewer', 'editor', 'reviewer', 'admin'].map((key) => ({ key, name: key, builtIn: true, scopes: [] }));
 let project: Record<string, unknown>;
 let isAdmin: boolean;
 let org: Record<string, unknown>;
 beforeEach(() => {
   session.user = { name: 'Eva' } as CurrentSession['user'];
   isAdmin = false;
-  org = { id: 'o', key: 'ab', name: 'Alpha', prefix: 'AB', status: 'active', archivedAt: null, myRole: null, version: 1 };
-  project = { id: 'p', orgKey: 'ab', orgName: 'Alpha', orgStatus: 'active', key: '26', name: 'Robot 26', prefix: 'ab-26', previousPrefixes: [], visibility: 'private', myScopes: ['numbering:view', 'numbering:edit', 'numbering:admin'] satisfies Scope[], version: 4 };
+  org = { id: 'o', key: 'ab', name: 'Alpha', prefix: 'AB', status: 'active', archivedAt: null, myRoles: [], myScopes: [], version: 1 };
+  project = { id: 'p', orgKey: 'ab', orgName: 'Alpha', orgStatus: 'active', key: '26', name: 'Robot 26', prefix: 'ab-26', previousPrefixes: [], visibility: 'private', myScopes: ADMIN_SCOPES, version: 4 };
 });
-const binding = { id: 'b1', scopeType: 'project', scopeKey: 'ab/26', subjectType: 'group', subject: '/robotics/mech', subjectDisplay: '/robotics/mech', role: 'editor', createdBy: { id: 'u', name: 'Ada' }, version: 2 };
+const binding = { id: 'b1', scopeType: 'project', scopeKey: 'ab/26', subjectType: 'group', subject: '/robotics/mech', subjectDisplay: '/robotics/mech', roles: ['editor'], createdBy: { id: 'u', name: 'Ada' }, version: 2 };
 const handlers = (more: Handlers = {}): Handlers => ({
+  'GET /roles': () => [200, { items: ROLES }],
   'GET /me': () => [200, { sub: 'u', name: 'Eva', email: '', roles: [], isAdmin, allowed: true }],
   [`GET ${P}`]: () => [200, project],
   [`GET ${P}/items`]: () => [200, { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }],
@@ -42,6 +47,30 @@ const closed = () => waitFor(() => expect(document.querySelector('[role="dialog"
 const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } });
 
 describe('what is shown', () => {
+  it.each([
+    ['core:manage_settings', 'actions.edit', 'addAccess'],
+    ['core:manage_members', 'addAccess', 'actions.edit'],
+  ] as const)('shows only its part of the settings to someone with %s', async (scope, shown, hidden) => {
+    project.myScopes = ['numbering:view', 'core:view', scope];
+    renderApp(SETTINGS, handlers());
+    const name = (key: string) => (key.startsWith('actions.') ? i18n.t(key) : t(key));
+    expect(await screen.findByRole('button', { name: name(shown) })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: t('settings') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: name(hidden) })).toBeNull();
+  });
+  it.each([
+    ['core:create_project', 'newProject', 'addAccess'],
+    ['core:manage_members', 'addAccess', 'newProject'],
+  ] as const)('shows on an organization what %s allows, whatever the roles are called', async (scope, shown, hidden) => {
+    Object.assign(org, { myRoles: ['machinist'], myScopes: ['core:view', scope] });
+    renderApp('/orgs/ab', handlers());
+    expect(await screen.findByRole('button', { name: t(shown) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t(hidden) })).toBeNull();
+  });
+  it('tells a signed-in user without access so on the admin pages', async () => {
+    renderApp('/admin/materials', handlers({ 'GET /me': () => [200, { sub: 'u', name: 'Nora', email: '', roles: [], isAdmin: false, allowed: false }] }));
+    expect(await screen.findByRole('button', { name: i18n.t('auth.signOut') })).toBeTruthy();
+  });
   it('hides the settings from an editor, also by URL', async () => {
     project.myScopes = ['numbering:view', 'numbering:edit'];
     renderApp(SETTINGS, handlers());
@@ -104,6 +133,82 @@ describe('changing the prefix', () => {
   });
 });
 
+describe('roles', () => {
+  const box = (d: Awaited<ReturnType<typeof dialog>>, name: string) => d.getByRole('checkbox', { name }) as HTMLInputElement;
+  /** A click reaches the form a tick later, so this waits for the box to show the change. */
+  const toggle = async (d: Awaited<ReturnType<typeof dialog>>, name: string) => {
+    const checked = box(d, name).checked;
+    fireEvent.click(box(d, name));
+    await waitFor(() => expect(box(d, name).closest('label')!.getAttribute('data-state')).toBe(checked ? 'unchecked' : 'checked'));
+  };
+  const save = (d: Awaited<ReturnType<typeof dialog>>) => fireEvent.click(d.getByRole('button', { name: i18n.t('actions.save') }));
+  /** Renders the settings with one binding of these roles and records what is saved. */
+  const edit = async (roles: string[], more: Handlers = {}) => {
+    const sent: unknown[] = [];
+    renderApp(SETTINGS, handlers({
+      [`GET ${P}/bindings`]: () => [200, { items: [{ ...binding, roles }] }],
+      [`PATCH ${P}/bindings/b1`]: async (r) => {
+        sent.push(await r.json());
+        return [200, binding];
+      },
+      ...more,
+    }));
+    fireEvent.click(within(await screen.findByRole('table')).getByRole('button', { name: /actions/i }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: i18n.t('actions.edit') }));
+    const d = await dialog();
+    await d.findAllByRole('checkbox');
+    return { d, sent };
+  };
+
+  it('shows every role of a binding and sends all that are chosen', async () => {
+    const { d, sent } = await edit(['editor', 'reviewer']);
+    const row = within(screen.getByRole('table', { hidden: true })).getByText('/robotics/mech').closest('tr')!;
+    expect(row.textContent).toContain(t('roles.editor'));
+    expect(row.textContent).toContain(t('roles.reviewer'));
+    expect([box(d, t('roles.viewer')).checked, box(d, t('roles.editor')).checked, box(d, t('roles.reviewer')).checked]).toEqual([false, true, true]);
+    await toggle(d, t('roles.viewer'));
+    save(d);
+    await waitFor(() => expect(sent).toEqual([{ roles: ['editor', 'reviewer', 'viewer'] }]));
+  });
+  it('does not let the last role be removed', async () => {
+    const { d, sent } = await edit(['editor']);
+    await toggle(d, t('roles.editor'));
+    save(d);
+    expect(await d.findByText(t('rolesRequired'))).toBeTruthy();
+    expect(sent).toEqual([]);
+  });
+  it('names a role it has no translation for by what the server calls it, and keeps it', async () => {
+    const { d, sent } = await edit(['machinist', 'retired'], {
+      'GET /roles': () => [200, { items: [...ROLES, { key: 'machinist', name: 'Machinist', builtIn: false, scopes: [] }] }],
+    });
+    expect(box(d, 'Machinist').checked).toBe(true);
+    // Not in the list at all: shown by its key.
+    expect(box(d, 'retired').checked).toBe(true);
+    await toggle(d, t('roles.viewer'));
+    save(d);
+    await waitFor(() => expect(sent).toEqual([{ roles: ['machinist', 'retired', 'viewer'] }]));
+  });
+  it('puts a refusal of the roles at the field', async () => {
+    const { d } = await edit(['editor'], {
+      [`PATCH ${P}/bindings/b1`]: () => apiError(400, 'invalid_request', { fields: [{ field: 'roles', code: 'invalid' }] }),
+    });
+    save(d);
+    expect(await d.findByText(i18n.t('fieldCodes.invalid'))).toBeTruthy();
+    expect(box(d, t('roles.editor')).getAttribute('aria-invalid')).toBe('true');
+  });
+  it('offers to try again when the roles cannot be read, and saves nothing meanwhile', async () => {
+    let fail = true;
+    renderApp(SETTINGS, handlers({ 'GET /roles': () => (fail ? apiError(400, 'invalid_request') : [200, { items: ROLES }]), 'GET /users': () => [200, { items: [] }] }));
+    fireEvent.click(await screen.findByRole('button', { name: t('addAccess') }));
+    const d = await dialog();
+    const retry = await d.findByRole('button', { name: i18n.t('actions.retry') });
+    expect(d.getByRole('button', { name: i18n.t('actions.add') })).toHaveProperty('disabled', true);
+    fail = false;
+    fireEvent.click(retry);
+    expect(await d.findByRole('checkbox', { name: t('roles.viewer') })).toHaveProperty('checked', true);
+  });
+});
+
 describe('access', () => {
   it('shows people by their current name claims, in the table and in the search', async () => {
     const profile = { name: '怡君 林', given_name: '怡君', family_name: '林' };
@@ -146,7 +251,7 @@ describe('access', () => {
     fireEvent.click(option);
     await waitFor(() => expect(box).toHaveProperty('value', 'Nora Lin'));
     fireEvent.click(d.getByRole('button', { name: i18n.t('actions.add') }));
-    await waitFor(() => expect(body).toEqual({ subjectType: 'user', subject: 'sub-nora', role: 'viewer' }));
+    await waitFor(() => expect(body).toEqual({ subjectType: 'user', subject: 'sub-nora', roles: ['viewer'] }));
     expect(queries).toContain('nora');
   });
   it('wants the full path of a group', async () => {
@@ -199,7 +304,7 @@ it('retires a material with its version', async () => {
 describe('an organization', () => {
   beforeEach(() => {
     isAdmin = true;
-    org.myRole = 'admin';
+    Object.assign(org, ORG_ADMIN);
   });
   it('changes its prefix, which new projects start with in uppercase', async () => {
     let sent: unknown;
@@ -247,7 +352,7 @@ describe('an organization', () => {
       'GET /orgs/ab/bindings': () => [200, { items: [binding] }],
       'POST /orgs/ab/archive': (r) => {
         match = r.headers.get('If-Match');
-        org = { ...org, status: 'archived', archivedAt: '2026-01-02T00:00:00Z', version: 2 };
+        org = { ...org, status: 'archived', archivedAt: '2026-01-02T00:00:00Z', myScopes: ['core:view'], version: 2 };
         return [200, org];
       },
     }));
@@ -256,7 +361,7 @@ describe('an organization', () => {
     expect(await screen.findByRole('button', { name: t('unarchive') })).toBeTruthy();
     expect(match).toBe('"1"');
     await closed();
-    expect((await screen.findAllByText('/robotics/mech')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText(t('access'))).toBeNull());
     for (const name of [i18n.t('actions.edit'), t('newProject'), t('addAccess'), /actions/i]) expect(screen.queryByRole('button', { name })).toBeNull();
   });
   it('cannot be archived by its own admin', async () => {
@@ -281,7 +386,7 @@ it('keeps archived organizations off the home page until asked', async () => {
 });
 
 it('asks for another key when the prefix of a new project is taken', async () => {
-  org.myRole = 'admin';
+  Object.assign(org, ORG_ADMIN);
   renderApp('/orgs/ab', handlers({ 'POST /orgs/ab/projects': () => apiError(409, 'prefix_taken') }));
   fireEvent.click(await screen.findByRole('button', { name: t('newProject') }));
   const d = await dialog();

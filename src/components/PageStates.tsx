@@ -18,11 +18,16 @@ export function PageSkeleton() {
   );
 }
 
-/** A page whose main data could not be read. */
-export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** For a signed-in user the server does not let in at all. */
+export function NoAccess() {
   const { t } = useTranslation();
   const { signOut } = useSession();
-  if (isMissingRole(error)) return <NoAccessPage actions={<Button size="sm" variant="outline" onClick={signOut}>{t('auth.signOut')}</Button>} />;
+  return <NoAccessPage actions={<Button size="sm" variant="outline" onClick={signOut}>{t('auth.signOut')}</Button>} />;
+}
+
+/** A page whose main data could not be read. */
+export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  if (isMissingRole(error)) return <NoAccess />;
   if (hasCode(error, 'not_found')) return <NotFoundPage />;
   // The sign-in is already on its way.
   if (hasCode(error, 'unauthenticated')) return <PageSkeleton />;

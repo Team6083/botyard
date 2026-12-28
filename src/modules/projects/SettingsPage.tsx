@@ -16,11 +16,12 @@ export function SettingsPage() {
   const { t } = useTranslation('projects');
   const project = useProject();
   const { user, signIn } = useSession();
-  const isAdmin = useCan('numbering:admin');
+  const canEdit = useCan('core:manage_settings');
+  const canManageMembers = useCan('core:manage_members');
   const isServerAdmin = useIsServerAdmin();
   const [dialog, setDialog] = useState<'edit' | 'prefix' | null>(null);
   if (!user) return <EmptyState icon={<LuSettings />} title={t('settingsSignIn')} actions={<SignInButton onClick={signIn} />} />;
-  if (!isAdmin) return <NotFoundPage />;
+  if (!canEdit && !canManageMembers) return <NotFoundPage />;
   return (
     <Stack gap="8">
       <Stack gap="3" as="section">
@@ -29,7 +30,7 @@ export function SettingsPage() {
           end={
             <HStack>
               {isServerAdmin && <Button size="sm" variant="outline" onClick={() => setDialog('prefix')}>{t('changePrefix')}</Button>}
-              <Button size="sm" variant="outline" onClick={() => setDialog('edit')}>{t('common:actions.edit')}</Button>
+              {canEdit && <Button size="sm" variant="outline" onClick={() => setDialog('edit')}>{t('common:actions.edit')}</Button>}
             </HStack>
           }
         />
@@ -47,7 +48,7 @@ export function SettingsPage() {
           </Card.Body>
         </Card.Root>
       </Stack>
-      <AccessSection scope={{ org: project.orgKey, proj: project.key, name: project.name }} />
+      {canManageMembers && <AccessSection scope={{ org: project.orgKey, proj: project.key, name: project.name }} />}
       <EditProjectDialog open={dialog === 'edit'} onClose={() => setDialog(null)} project={project} />
       <PrefixDialog open={dialog === 'prefix'} onClose={() => setDialog(null)} project={project} />
     </Stack>

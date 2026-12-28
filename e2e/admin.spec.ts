@@ -67,9 +67,12 @@ test('an admin sets up an organization, a project and its access', async ({ page
   await expect(eva.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
 
   await rowAction(page, 'Eva Editor', 'Edit');
-  await dialog(page).getByLabel('Role').selectOption({ label: 'Admin' });
+  // The checkbox itself is visually hidden; people click its name.
+  await dialog(page).getByText('Admin', { exact: true }).click();
+  await expect(dialog(page).getByRole('checkbox', { name: 'Admin' })).toBeChecked();
   await dialog(page).getByRole('button', { name: 'Save' }).click();
   await expect(row(page, 'Eva Editor')).toContainText('Admin');
+  await expect(row(page, 'Eva Editor')).toContainText('Viewer');
   await eva.goto(`${base}/settings`);
   await expect(eva.getByRole('button', { name: 'Add access' })).toBeVisible();
   // Only server admins change prefixes and materials.

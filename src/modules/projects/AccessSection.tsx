@@ -10,13 +10,16 @@ import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useDialogTarget } from '../../components/useDialogTarget';
 import { AddAccessDialog, EditAccessDialog } from './AccessDialogs';
-import { bindingsApi, type BindingScope } from './bindings';
+import { bindingsApi, rolesQuery, useRoleText, type BindingScope } from './bindings';
 import { useAdminMutation } from './useMe';
 
-/** Who has which role on an organization or a project. Only for its admins; `readOnly` while the organization is archived. */
-export function AccessSection({ scope, readOnly = false }: { scope: BindingScope; readOnly?: boolean }) {
+/** Who has which roles on an organization or a project. Only for those who may manage its members. */
+export function AccessSection({ scope }: { scope: BindingScope }) {
   const { t } = useTranslation('projects');
-  const bindings = useQuery(bindingsApi(usePartNumbers(), scope).list);
+  const api = usePartNumbers();
+  const bindings = useQuery(bindingsApi(api, scope).list);
+  const roles = useQuery(rolesQuery(api));
+  const roleText = useRoleText();
   const [adding, setAdding] = useState(false);
   const editing = useDialogTarget<Binding>();
   const deleting = useDialogTarget<Binding>();
@@ -35,7 +38,16 @@ export function AccessSection({ scope, readOnly = false }: { scope: BindingScope
         </HStack>
       ),
     },
-    { key: 'role', header: t('role'), width: '10rem', cell: (b) => t(`roles.${b.role}`) },
+    {
+      key: 'roles',
+      header: t('role'),
+      width: '14rem',
+      cell: (b) => (
+        <HStack wrap="wrap" gap="1">
+          {b.roles.map((key) => <Badge key={key}>{roleText(key, roles.data?.find((r) => r.key === key)).name}</Badge>)}
+        </HStack>
+      ),
+    },
     { key: 'by', header: t('givenBy'), width: '14rem', cell: (b) => personName(b.createdBy) },
   ];
   return (
@@ -43,13 +55,14 @@ export function AccessSection({ scope, readOnly = false }: { scope: BindingScope
       <TitleBar
         title={t('access')}
         description={t(scope.proj === undefined ? 'accessOrgHelp' : 'accessProjectHelp')}
-        end={!readOnly && (
+        end={
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
             <LuPlus />
             {t('addAccess')}
           </Button>
-        )}
+        }
       />
+      {roles.isError && !roles.data && <ErrorAlert error={roles.error} onRetry={() => void roles.refetch()} />}
       {bindings.data ? (
         <DataTable
           aria-label={t('access')}
@@ -58,7 +71,7 @@ export function AccessSection({ scope, readOnly = false }: { scope: BindingScope
           getRowId={(b) => b.id}
           emptyCell="—"
           empty={<EmptyState icon={<LuUsers />} title={t('noAccess')} />}
-          rowActions={readOnly ? undefined : (b) => [
+          rowActions={(b) => [
             { value: 'edit', label: t('common:actions.edit'), icon: <LuPencil />, onSelect: () => editing.show(b) },
             { value: 'delete', label: t('common:actions.delete'), icon: <LuTrash2 />, danger: true, onSelect: () => deleting.show(b) },
           ]}

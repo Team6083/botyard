@@ -68,7 +68,7 @@
   "prefixChanged": "已修改 prefix，{{count}} 個項目換了編號",
   "access": "權限",
   "accessOrgHelp": "這裡的人和群組可以使用這個組織的所有專案。",
-  "accessProjectHelp": "只適用於這個專案。組織給的權限在這裡也有效，而且不能調低。",
+  "accessProjectHelp": "只適用於這個專案。組織給的權限在這裡也有效，而且不能在這裡減少。",
   "addAccess": "新增權限",
   "addAccessTo": "新增 {{name}} 的權限",
   "noAccess": "這裡還沒有設定權限",
@@ -85,13 +85,16 @@
   "roles": {
     "viewer": "檢視者",
     "editor": "編輯者",
+    "reviewer": "審核者",
     "admin": "管理員"
   },
   "roleHelp": {
     "viewer": "可以看所有內容。",
-    "editor": "還可以建立和修改項目與 BOM。",
-    "admin": "還可以作廢項目、發布 BOM、管理權限。"
+    "editor": "可以看所有內容，並建立和修改項目與 BOM。",
+    "reviewer": "可以看所有內容並發布 BOM，不包含編輯。",
+    "admin": "可以做所有事，包括發布 BOM、作廢項目、修改設定和管理權限。"
   },
+  "rolesRequired": "請至少選一個角色。",
   "person": "個人",
   "personPlaceholder": "用姓名或 email 搜尋",
   "personHelp": "只找得到登入過的人。請輸入姓名或 email 的開頭。",

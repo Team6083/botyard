@@ -21,6 +21,6 @@ The API types come from the backend's `api/openapi.yaml` at the commit in `packa
 
 - Every visible string goes through i18n, in both `en` and `zh-TW` (`src/i18n/locales/`, and `locales/` in each module). A test checks that both have the same keys.
 - Nothing organization-specific goes into the repository: no real host names, organization names, identity provider addresses or account ids. Use `example.org` names. The organization name shown in the app comes from `config.json`.
-- Show or hide actions by the project's `myScopes` only; never work out a role.
+- Show or hide actions by the `myScopes` of the project or organization only; never work out a role.
 - Every change of an existing resource sends `If-Match` with the version it was read at.
 - Do not use `dangerouslySetInnerHTML` or load third-party scripts.
