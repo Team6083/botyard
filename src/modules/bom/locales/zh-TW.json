@@ -125,6 +125,18 @@
   "release": "發布",
   "releaseTitle": "發布 BOM",
   "releaseHelp": "把目前的 BOM（{{count}} 行用料）存成一個版本，之後不能刪除，也只能改標籤。",
+  "releaseKind": {
+    "major": "新版本",
+    "minor": "修正版"
+  },
+  "releaseKindNext": {
+    "major": "v{{no}}：新版本",
+    "minor": "v{{no}}：修正版"
+  },
+  "releaseKindHelp": {
+    "major": "版號進到下一個整數，之後就不能再修正前一版。",
+    "minor": "修正最新的版本，沿用它的版號，只增加小數點後的數字。"
+  },
   "released": "已發布 v{{no}}",
   "label": "標籤",
   "labelHelp": "選填，例如「區賽前」。",

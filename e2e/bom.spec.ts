@@ -157,6 +157,15 @@ test('a BOM from the first line to a release', async ({ page, request, browser }
   await page.getByRole('button', { name: 'Release', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Release', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'v2' })).toBeVisible();
+  // A correction of v2; its address has a point in it and also opens directly.
+  await page.getByRole('link', { name: 'Back to all releases' }).click();
+  await page.getByRole('button', { name: 'Release', exact: true }).click();
+  await dialog(page).getByLabel('Version').selectOption('v2.1: correction');
+  await page.screenshot({ path: 'e2e/screenshots/release-dialog-desktop.png', animations: 'disabled' });
+  await dialog(page).getByRole('button', { name: 'Release', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'v2.1' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'v2.1' })).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/release-desktop.png', fullPage: true, animations: 'disabled' });
   for (const path of ['', `?assembly=${mod.code}`, '/totals', '/spare-rules', '/custom-parts']) {
     await page.goto(`${base}/bom${path}`);

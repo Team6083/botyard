@@ -16,10 +16,10 @@ import { ShareLinkSection } from './ShareLinkSection';
 
 export function ReleasePage() {
   const { no = '' } = useParams();
-  return /^[1-9]\d{0,8}$/.test(no) ? <ReleaseContent releaseNo={Number(no)} /> : <NotFoundPage />;
+  return /^[1-9]\d{0,8}(\.[1-9]\d{0,8})?$/.test(no) ? <ReleaseContent releaseNo={no} /> : <NotFoundPage />;
 }
 
-function ReleaseContent({ releaseNo }: { releaseNo: number }) {
+function ReleaseContent({ releaseNo }: { releaseNo: string }) {
   const { t } = useTranslation('bom');
   const project = useProject();
   const canRelease = useCan('bom:release');

@@ -56,13 +56,13 @@ export function bomQueries(api: PartNumbersClient, project: ProjectKey) {
         queryKey: [...key, 'releases', 'page', cursor ?? ''],
         queryFn: ({ signal }) => body(api.GET('/projects/{org}/{proj}/bom/releases', { params: { path, query: { cursor, limit: 50 } }, signal })),
       }),
-    release: (releaseNo: number) =>
+    release: (releaseNo: string) =>
       queryOptions({
         queryKey: [...key, 'releases', releaseNo],
         queryFn: ({ signal }) => body(api.GET('/projects/{org}/{proj}/bom/releases/{releaseNo}', { params: { path: { ...path, releaseNo } }, signal })),
       }),
     /** The share link of a release; null when it has none. Only for those who may manage it, others get a 403. */
-    shareLink: (releaseNo: number) =>
+    shareLink: (releaseNo: string) =>
       queryOptions({
         queryKey: [...key, 'releases', releaseNo, 'share-link'],
         queryFn: async ({ signal }): Promise<ShareLink | null> => {

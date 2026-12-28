@@ -45,6 +45,7 @@ const handlers = (more: Handlers = {}): Handlers => ({
   [`GET ${BOM}/overrides`]: () => [200, { items: [] }],
   [`GET ${BOM}/custom-parts`]: () => [200, { items: [] }],
   [`GET ${BOM}/spare-rules`]: () => [200, { items: [] }],
+  [`GET ${BOM}/releases`]: () => [200, { items: [] }],
   'GET /materials': () => [200, { items: [{ id: 'al', name: 'Aluminium', status: 'active' }] }],
   'GET /partbook/categories': () => [200, { items: [{ id: 'c1', name: 'Hardware', parentId: null }, { id: 'c2', name: 'Bearings', parentId: 'c1' }] }],
   ...more,
@@ -126,6 +127,56 @@ describe('items no assembly uses', () => {
 });
 
 describe('releasing', () => {
+  // Locked until the releases are read.
+  const submit = async (dialog: Pick<typeof screen, 'getByRole'>) => {
+    const button = dialog.getByRole<HTMLButtonElement>('button', { name: t('release') });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+  };
+  const summary = (major: number, minor: number) => ({
+    id: `r${major}.${minor}`, releaseNo: minor ? `${major}.${minor}` : `${major}`, major, minor, label: '', note: '', draftVersion: 1, warnings: [], releasedAt: '2026-01-02T00:00:00Z', version: 1,
+  });
+  const releaseWith = async (list: () => Answer, choose?: string) => {
+    const sent: unknown[] = [];
+    renderApp(BOM, handlers({
+      [`GET ${BOM}/releases`]: list,
+      [`POST ${BOM}/releases`]: async (r) => {
+        sent.push(await r.json());
+        return [201, { ...summary(2, 2), snapshot: { lines: [], overrides: [], spareRules: [], items: [], purchased: [], totals } }];
+      },
+      [`GET ${BOM}/releases/2.2`]: () => [200, { ...summary(2, 2), snapshot: { lines: [], overrides: [], spareRules: [], items: [], purchased: [], totals } }],
+      [`GET ${BOM}/releases/2.2/share-link`]: () => apiError(404, 'not_found'),
+    }));
+    fireEvent.click(await screen.findByRole('button', { name: t('release') }));
+    const dialog = within(await screen.findByRole('dialog'));
+    if (choose) {
+      const select = await dialog.findByLabelText<HTMLSelectElement>(t('version'), undefined, { timeout: 4000 });
+      expect(select.value).toBe('major');
+      fireEvent.change(select, { target: { value: within(select).getByRole<HTMLOptionElement>('option', { name: choose }).value } });
+    }
+    await submit(dialog);
+    expect(await screen.findByRole('heading', { name: 'v2.2' })).toBeTruthy();
+    return sent;
+  };
+  it('corrects the newest release, and opens it at its number', async () => {
+    const sent = await releaseWith(() => [200, { items: [summary(2, 1), summary(2, 0), summary(1, 0)] }], t('releaseKindNext.minor', { no: '2.2' }));
+    expect(sent).toEqual([{ kind: 'minor', label: '', note: '' }]);
+  });
+  it('offers the next major number', async () => {
+    const sent = await releaseWith(() => [200, { items: [summary(2, 1)] }], t('releaseKindNext.major', { no: '3' }));
+    expect(sent).toEqual([{ kind: 'major', label: '', note: '' }]);
+  });
+  it('still offers both, without numbers, when the releases cannot be read', async () => {
+    const sent = await releaseWith(() => apiError(403, 'forbidden'), t('releaseKind.minor'));
+    expect(sent).toEqual([{ kind: 'minor', label: '', note: '' }]);
+  });
+  it('does not ask for the first release', async () => {
+    renderApp(BOM, handlers());
+    fireEvent.click(await screen.findByRole('button', { name: t('release') }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await waitFor(() => expect(dialog.getByRole<HTMLButtonElement>('button', { name: t('release') }).disabled).toBe(false));
+    expect(dialog.queryByLabelText(t('version'))).toBeNull();
+  });
   it('sends the version of the draft on screen, and shows what blocks it', async () => {
     const sent: (string | null)[] = [];
     renderApp(BOM, handlers({
@@ -136,7 +187,7 @@ describe('releasing', () => {
     }));
     fireEvent.click(await screen.findByRole('button', { name: t('release') }));
     const dialog = within(await screen.findByRole('dialog'));
-    fireEvent.click(dialog.getByRole('button', { name: t('release') }));
+    await submit(dialog);
     expect(await dialog.findByRole('link', { name: 'ab-26-P-0101 Side plate' })).toBeTruthy();
     expect(sent).toEqual(['"5"']);
   });
@@ -144,7 +195,7 @@ describe('releasing', () => {
     renderApp(BOM, handlers({ [`POST ${BOM}/releases`]: () => apiError(status, code) }));
     fireEvent.click(await screen.findByRole('button', { name: t('release') }));
     const dialog = within(await screen.findByRole('dialog'));
-    fireEvent.click(dialog.getByRole('button', { name: t('release') }));
+    await submit(dialog);
     expect(await dialog.findByText(i18n.t('errors.upstream_unavailable'))).toBeTruthy();
   });
 });
@@ -297,13 +348,18 @@ it('categoryPath survives an unknown parent and a loop', () => {
   expect(categoryPath([], 'a')).toBeUndefined();
 });
 
+it.each(['1.0', '01', 'v1', '1.'])('there is no release page at %s', async (no) => {
+  renderApp(`${BOM}/releases/${no}`, handlers());
+  expect(await screen.findByText(i18n.t('notFound.title'))).toBeTruthy();
+});
+
 describe('a release', () => {
   const RELEASE = `${BOM}/releases/1`;
   const LINK = `${RELEASE}/share-link`;
   const snapshot = { lines: [], overrides: [], spareRules: [], items: [], purchased: [], totals };
   let release: Record<string, unknown>;
   beforeEach(() => {
-    release = { id: 'r', releaseNo: 1, label: 'Old', note: '', draftVersion: 5, warnings: [], releasedAt: '2026-01-02T00:00:00Z', version: 1, snapshot };
+    release = { id: 'r', releaseNo: '1', major: 1, minor: 0, label: 'Old', note: '', draftVersion: 5, warnings: [], releasedAt: '2026-01-02T00:00:00Z', version: 1, snapshot };
   });
   const link = (token: string | null): Answer => [200, { token, createdBy: { id: 'u', name: 'Ada' }, createdAt: '2026-01-02T00:00:00Z' }, { ETag: '"link-1"' }];
   const none = () => apiError(404, 'not_found');

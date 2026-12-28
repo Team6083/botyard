@@ -132,6 +132,18 @@
   "releaseTitle": "Release the BOM",
   "releaseHelp_one": "Saves the current BOM ({{count}} line) as a version that can never be deleted. Only its label can be changed later.",
   "releaseHelp_other": "Saves the current BOM ({{count}} lines) as a version that can never be deleted. Only its label can be changed later.",
+  "releaseKind": {
+    "major": "New version",
+    "minor": "Correction"
+  },
+  "releaseKindNext": {
+    "major": "v{{no}}: new version",
+    "minor": "v{{no}}: correction"
+  },
+  "releaseKindHelp": {
+    "major": "The next whole number. The version before it can then no longer be corrected.",
+    "minor": "Corrects the newest version: only the number after the point goes up."
+  },
   "released": "Released v{{no}}",
   "label": "Label",
   "labelHelp": "Optional, for example “Before regionals”.",

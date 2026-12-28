@@ -19,14 +19,14 @@ import { useBomMutation, useBomQueries, type ShareLink } from './queries';
  * The public link of a release, for those who may release. In an archived organization nobody has that scope, but an
  * existing link can still be deleted: there the server's answer to reading the link says who may.
  */
-export function ShareLinkSection({ releaseNo }: { releaseNo: number }) {
+export function ShareLinkSection({ releaseNo }: { releaseNo: string }) {
   const canRelease = useCan('bom:release');
   const archived = useProject().orgStatus === 'archived';
   const { user } = useSession();
   return canRelease || (archived && user) ? <ShareLinkContent releaseNo={releaseNo} canCreate={canRelease} /> : null;
 }
 
-function ShareLinkContent({ releaseNo, canCreate }: { releaseNo: number; canCreate: boolean }) {
+function ShareLinkContent({ releaseNo, canCreate }: { releaseNo: string; canCreate: boolean }) {
   const { t, i18n } = useTranslation('bom');
   const query = useQuery(useBomQueries().shareLink(releaseNo));
   const deleting = useDialogTarget<ShareLink>();
