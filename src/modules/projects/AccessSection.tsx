@@ -4,29 +4,26 @@ import { DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuPencil, LuPlus, LuTrash2, LuUsers } from 'react-icons/lu';
-import { usePartNumbers, type Binding } from '../../api/part-numbers/client';
-import { personName, subjectName } from '../../api/part-numbers/personName';
+import { personName, subjectName } from '../../api/personName';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useDialogTarget } from '../../components/useDialogTarget';
+import { useAccessMutation, useRoleText, type AccessBinding, type AccessSource } from './access';
 import { AddAccessDialog, EditAccessDialog } from './AccessDialogs';
-import { bindingsApi, rolesQuery, useRoleText, type BindingScope } from './bindings';
-import { useAdminMutation } from './useMe';
 
-/** Who has which roles on an organization or a project. Only for those who may manage its members. */
-export function AccessSection({ scope }: { scope: BindingScope }) {
+/** Who has which roles in one place, such as an organization or a project. Only for those who may manage its members. */
+export function AccessSection({ access }: { access: AccessSource }) {
   const { t } = useTranslation('projects');
-  const api = usePartNumbers();
-  const bindings = useQuery(bindingsApi(api, scope).list);
-  const roles = useQuery(rolesQuery(api));
-  const roleText = useRoleText();
+  const bindings = useQuery(access.bindings);
+  const roles = useQuery(access.roles);
+  const roleText = useRoleText(access.roleTexts);
   const [adding, setAdding] = useState(false);
-  const editing = useDialogTarget<Binding>();
-  const deleting = useDialogTarget<Binding>();
-  const remove = useAdminMutation((api, b: Binding) => bindingsApi(api, scope).remove(b));
+  const editing = useDialogTarget<AccessBinding>();
+  const deleting = useDialogTarget<AccessBinding>();
+  const remove = useAccessMutation(access, access.remove);
   const load = async (id: string) => (await bindings.refetch({ throwOnError: true })).data?.find((b) => b.id === id);
 
-  const columns: DataColumn<Binding>[] = [
+  const columns: DataColumn<AccessBinding>[] = [
     {
       key: 'who',
       header: t('who'),
@@ -54,7 +51,7 @@ export function AccessSection({ scope }: { scope: BindingScope }) {
     <Stack gap="3" as="section">
       <TitleBar
         title={t('access')}
-        description={t(scope.proj === undefined ? 'accessOrgHelp' : 'accessProjectHelp')}
+        description={t(access.help)}
         end={
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
             <LuPlus />
@@ -81,8 +78,8 @@ export function AccessSection({ scope }: { scope: BindingScope }) {
       ) : (
         <Skeleton h="24" />
       )}
-      <AddAccessDialog open={adding} onClose={() => setAdding(false)} scope={scope} />
-      {editing.target && <EditAccessDialog open={editing.open} onClose={editing.close} scope={scope} binding={editing.target} load={() => load(editing.target!.id)} />}
+      <AddAccessDialog open={adding} onClose={() => setAdding(false)} access={access} />
+      {editing.target && <EditAccessDialog open={editing.open} onClose={editing.close} access={access} binding={editing.target} load={() => load(editing.target!.id)} />}
       {deleting.target && (
         <ConfirmDelete
           open={deleting.open}

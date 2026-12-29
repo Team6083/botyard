@@ -4,7 +4,7 @@ import { TitleBar, toaster } from '@team6083/ui';
 import { useTranslation } from 'react-i18next';
 import { hasCode } from '../../api/errors';
 import { body } from '../../api/part-numbers/client';
-import { personName } from '../../api/part-numbers/personName';
+import { personName } from '../../api/personName';
 import { useSession } from '../../auth/useSession';
 import { ConfirmDelete } from '../../components/ConfirmDelete';
 import { CopyText } from '../../components/CopyText';

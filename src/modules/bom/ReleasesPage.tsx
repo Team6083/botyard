@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { LuTag } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import type { BomReleaseSummary } from '../../api/part-numbers/client';
-import { personName } from '../../api/part-numbers/personName';
+import { personName } from '../../api/personName';
 import { pageState } from '../../components/PageStates';
 import { RouteAnchor } from '../../components/RouteLinks';
 import { useProject } from '../projects/useProject';

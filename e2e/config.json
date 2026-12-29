@@ -1,7 +1,8 @@
 {
   "orgName": "Example Robotics Club",
   "apis": {
-    "partNumbers": { "baseUrl": "http://localhost:28080" }
+    "partNumbers": { "baseUrl": "http://localhost:28080" },
+    "workOrders": { "baseUrl": "http://localhost:28082" }
   },
   "oidc": {
     "authority": "http://keycloak:28180/realms/example",

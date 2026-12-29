@@ -1,27 +1,26 @@
 import { Checkbox, CheckboxGroup, Fieldset, Input, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { MemberCombobox, toaster } from '@team6083/ui';
-import { useEffect, useId, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { toaster } from '@team6083/ui';
+import { useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isVersionConflict } from '../../api/errors';
-import { body, usePartNumbers, type Binding } from '../../api/part-numbers/client';
-import { nameProfile, subjectName } from '../../api/part-numbers/personName';
+import { subjectName } from '../../api/personName';
 import { useBase } from '../../api/useBase';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { AppDialog, DialogForm } from '../../components/ui/dialog';
 import { FormField } from '../../components/ui/field';
 import { requiredText, useFieldError, useServerFieldErrors } from '../../components/ui/form';
 import { SelectField } from '../../components/ui/select';
-import { bindingsApi, rolesQuery, useRoleText, type BindingScope, type NewBinding } from './bindings';
-import { useAdminMutation } from './useMe';
+import { useAccessMutation, useRoleText, type AccessBinding, type AccessSource, type NewBinding } from './access';
+import { PersonPicker } from './PersonPicker';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  scope: BindingScope;
+  access: AccessSource;
 }
 
 const SUBJECTS = ['user', 'group', 'realm_role', 'client_role'] as const;
@@ -34,20 +33,20 @@ const schema = z
   .refine((v) => v.subjectType !== 'group' || v.subject.startsWith('/'), { path: ['subject'], message: 'projects:groupInvalid' })
   .refine((v) => v.subjectType !== 'client_role' || /^[^:]+:.+$/.test(v.subject), { path: ['subject'], message: 'projects:clientRoleInvalid' });
 
-export function AddAccessDialog({ open, onClose, scope }: Props) {
+export function AddAccessDialog({ open, onClose, access }: Props) {
   const { t } = useTranslation('projects');
   return (
-    <AppDialog open={open} onClose={onClose} title={t('addAccessTo', { name: scope.name })}>
-      <AddAccessForm scope={scope} onClose={onClose} />
+    <AppDialog open={open} onClose={onClose} title={t('addAccessTo', { name: access.name })}>
+      <AddAccessForm access={access} onClose={onClose} />
     </AppDialog>
   );
 }
 
 /** The roles of a binding, any number of them but at least one. */
-function RolesField({ value, onChange, errorText }: { value: string[]; onChange: (roles: string[]) => void; errorText?: string }) {
+function RolesField({ access, value, onChange, errorText }: { access: AccessSource; value: string[]; onChange: (roles: string[]) => void; errorText?: string }) {
   const { t } = useTranslation('projects');
-  const roles = useQuery(rolesQuery(usePartNumbers()));
-  const roleText = useRoleText();
+  const roles = useQuery(access.roles);
+  const roleText = useRoleText(access.roleTexts);
   const id = useId();
   if (!roles.data) {
     return roles.isError ? <ErrorAlert error={roles.error} onRetry={() => void roles.refetch()} /> : <Skeleton h="24" />;
@@ -80,11 +79,11 @@ function RolesField({ value, onChange, errorText }: { value: string[]; onChange:
   );
 }
 
-function AddAccessForm({ scope, onClose }: Omit<Props, 'open'>) {
+function AddAccessForm({ access, onClose }: Omit<Props, 'open'>) {
   const { t } = useTranslation('projects');
-  const add = useAdminMutation((api, v: NewBinding) => bindingsApi(api, scope).create(v));
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { subjectType: 'user', subject: '', roles: ['viewer'] } as NewBinding });
-  const roles = useQuery(rolesQuery(usePartNumbers()));
+  const add = useAccessMutation(access, access.create);
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { subjectType: 'user', subject: '', roles: access.defaultRoles } as NewBinding });
+  const roles = useQuery(access.roles);
   const type = useWatch({ control: form.control, name: 'subjectType' });
   const fieldError = useFieldError();
   const rest = useServerFieldErrors(form, add.error);
@@ -121,7 +120,14 @@ function AddAccessForm({ scope, onClose }: Omit<Props, 'open'>) {
         )}
       />
       {type === 'user' ? (
-        <PersonField errorText={subjectError} onChange={(id) => form.setValue('subject', id, { shouldValidate: form.formState.isSubmitted })} />
+        <PersonPicker
+          search={access.people}
+          label={t('person')}
+          required
+          helperText={t('personHelp')}
+          errorText={subjectError}
+          onChange={(id) => form.setValue('subject', id, { shouldValidate: form.formState.isSubmitted })}
+        />
       ) : (
         <FormField
           key={type}
@@ -136,48 +142,16 @@ function AddAccessForm({ scope, onClose }: Omit<Props, 'open'>) {
       <Controller
         control={form.control}
         name="roles"
-        render={({ field, fieldState }) => <RolesField value={field.value} onChange={field.onChange} errorText={fieldError(fieldState.error)} />}
+        render={({ field, fieldState }) => <RolesField access={access} value={field.value} onChange={field.onChange} errorText={fieldError(fieldState.error)} />}
       />
       <ErrorAlert error={add.error} issues={rest} />
     </DialogForm>
   );
 }
 
-/** Finds someone among the people who have signed in before. The server searches; it returns at most 20. */
-function PersonField({ onChange, errorText }: { onChange: (id: string) => void; errorText?: string }) {
-  const { t } = useTranslation('projects');
-  const api = usePartNumbers();
-  const [text, setText] = useState('');
-  const [query, setQuery] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(text.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
-  const users = useQuery({
-    queryKey: ['part-numbers', 'users', query],
-    queryFn: async ({ signal }) => (await body(api.GET('/users', { params: { query: { query: query || undefined, limit: 20 } }, signal }))).items.map((u) => ({ ...nameProfile(u), id: u.id, email: u.email })),
-    placeholderData: keepPreviousData,
-  });
-  return (
-    <>
-      <FormField label={t('person')} required helperText={t('personHelp')} errorText={errorText}>
-        <MemberCombobox
-          members={users.data ?? []}
-          placeholder={t('personPlaceholder')}
-          onValueChange={(e) => onChange(e.value[0] ?? '')}
-          onInputValueChange={(e) => {
-            if (e.reason === 'input-change') setText(e.inputValue);
-          }}
-        />
-      </FormField>
-      {users.isError && <ErrorAlert error={users.error} onRetry={() => void users.refetch()} />}
-    </>
-  );
-}
-
 interface EditProps extends Props {
-  binding: Binding;
-  load: () => Promise<Binding | undefined>;
+  binding: AccessBinding;
+  load: () => Promise<AccessBinding | undefined>;
 }
 
 export function EditAccessDialog({ open, onClose, ...props }: EditProps) {
@@ -189,11 +163,11 @@ export function EditAccessDialog({ open, onClose, ...props }: EditProps) {
   );
 }
 
-function EditAccessForm({ scope, binding, load, onClose }: Omit<EditProps, 'open'>) {
+function EditAccessForm({ access, binding, load, onClose }: Omit<EditProps, 'open'>) {
   const { t } = useTranslation('projects');
-  const save = useAdminMutation((api, { base, roles }: { base: Binding; roles: string[] }) => bindingsApi(api, scope).setRoles(base, roles));
+  const save = useAccessMutation(access, ({ base, roles }: { base: AccessBinding; roles: string[] }) => access.setRoles(base, roles));
   const form = useForm({ resolver: zodResolver(editSchema), defaultValues: { roles: binding.roles } });
-  const roles = useQuery(rolesQuery(usePartNumbers()));
+  const roles = useQuery(access.roles);
   const fieldError = useFieldError();
   const rest = useServerFieldErrors(form, save.error);
   const { base, loading, loadLatest } = useBase({
@@ -225,7 +199,7 @@ function EditAccessForm({ scope, binding, load, onClose }: Omit<EditProps, 'open
       <Controller
         control={form.control}
         name="roles"
-        render={({ field, fieldState }) => <RolesField value={field.value} onChange={field.onChange} errorText={fieldError(fieldState.error)} />}
+        render={({ field, fieldState }) => <RolesField access={access} value={field.value} onChange={field.onChange} errorText={fieldError(fieldState.error)} />}
       />
       <ErrorAlert error={save.error} issues={rest} onLoadLatest={loadLatest} loadingLatest={loading} />
     </DialogForm>

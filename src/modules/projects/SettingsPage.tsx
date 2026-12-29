@@ -3,9 +3,11 @@ import { EmptyState, FactList, SignInButton, TitleBar } from '@team6083/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuSettings } from 'react-icons/lu';
+import { usePartNumbers } from '../../api/part-numbers/client';
 import { useSession } from '../../auth/useSession';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import { AccessSection } from './AccessSection';
+import { projectAccess } from './bindings';
 import { PrefixDialog } from './PrefixDialog';
 import { EditProjectDialog } from './ProjectDialogs';
 import { useIsServerAdmin } from './useMe';
@@ -15,6 +17,7 @@ import { VisibilityBadge } from './VisibilityBadge';
 export function SettingsPage() {
   const { t } = useTranslation('projects');
   const project = useProject();
+  const api = usePartNumbers();
   const { user, signIn } = useSession();
   const canEdit = useCan('core:manage_settings');
   const canManageMembers = useCan('core:manage_members');
@@ -48,7 +51,7 @@ export function SettingsPage() {
           </Card.Body>
         </Card.Root>
       </Stack>
-      {canManageMembers && <AccessSection scope={{ org: project.orgKey, proj: project.key, name: project.name }} />}
+      {canManageMembers && <AccessSection access={projectAccess(api, { org: project.orgKey, proj: project.key, name: project.name })} />}
       <EditProjectDialog open={dialog === 'edit'} onClose={() => setDialog(null)} project={project} />
       <PrefixDialog open={dialog === 'prefix'} onClose={() => setDialog(null)} project={project} />
     </Stack>

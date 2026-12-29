@@ -1,6 +1,7 @@
 import { memberDisplayName, type MemberNameProfile } from '@team6083/ui';
-import type { components } from './schema';
+import type { components } from './part-numbers/schema';
 
+/** The name claims every backend returns, in the same form. */
 type NameProfile = components['schemas']['NameProfile'];
 
 interface Person {

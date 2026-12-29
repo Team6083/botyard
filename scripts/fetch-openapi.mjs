@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 /** service name -> the key of its pin in package.json `config` and the GitHub repository that owns the contract. */
 export const SERVICES = {
   'part-numbers': { configKey: 'partNumbersOpenapi', repo: 'Team6083/part-numbers' },
+  'work-orders': { configKey: 'workOrdersOpenapi', repo: 'Team6083/work-orders' },
 };
 
 const SHA = /^[0-9a-f]{40}$/;

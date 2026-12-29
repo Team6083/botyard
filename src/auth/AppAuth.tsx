@@ -4,6 +4,7 @@ import type { UserManager } from 'oidc-client-ts';
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from 'react-oidc-context';
+import { SignInRejected } from '../components/SignInRejected';
 import { withBase } from '../config';
 import { anonymousReturnPath, currentRoute, isCallbackPath, isSharedPath, returnToFromState } from './oidc';
 import type { Session } from './session';
@@ -36,7 +37,7 @@ const autoSignInKey = 'botyard.autoSignIn';
 function Gate({ session, children }: { session: Session; children: ReactNode }) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const rejected = useSyncExternalStore(session.subscribe, session.isRejected);
+  const rejected = useSyncExternalStore(session.subscribe, () => session.isRejected('partNumbers'));
 
   const fallback = auth.error?.source === 'signinCallback' ? anonymousReturnPath(auth.error.innerError) : undefined;
   const shouldTry = !auth.isLoading && !auth.activeNavigator && !auth.isAuthenticated && !auth.error &&
@@ -69,15 +70,7 @@ function Gate({ session, children }: { session: Session; children: ReactNode }) 
       </StatusPage>
     );
   }
-  if (rejected) {
-    return (
-      <StatusPage
-        minH="100vh"
-        title={t('auth.rejected.title')}
-        description={t('auth.rejected.body')}
-        actions={<Button size="sm" onClick={() => void session.signIn()}>{t('auth.signInAgain')}</Button>}
-      />
-    );
-  }
+  // Nothing works without part-numbers; a page of another backend shows this in its own place.
+  if (rejected) return <SignInRejected minH="100vh" onSignIn={() => void session.signIn()} />;
   return children;
 }

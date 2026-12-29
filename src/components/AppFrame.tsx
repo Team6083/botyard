@@ -1,8 +1,9 @@
 import { AccountMenu, AppCommitProvider, AppShell, BuildInfo, LanguageMenu, memberDisplayName, SignInButton, SignOutMenuItem, useFrontendOutdated, type NavLink } from '@team6083/ui';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
-import { usePartNumbersBuild } from '../api/builds';
+import { partNumbersBuild, useBackendBuild, workOrdersBuild } from '../api/builds';
+import { WorkOrdersContext } from '../api/work-orders/client';
 import { useSession } from '../auth/useSession';
 import { useRuntimeConfig, withBase } from '../config';
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n';
@@ -18,11 +19,15 @@ export function AppFrame() {
   const { orgName } = useRuntimeConfig();
   const { pathname } = useLocation();
   const frontendOutdated = useFrontendOutdated({ buildCommit: __APP_COMMIT__, url: withBase('/version.json') });
-  const partNumbersBuild = usePartNumbersBuild();
+  const builds = [
+    { name: t('app.partNumbersApi'), build: useBackendBuild(partNumbersBuild) },
+    { name: t('app.workOrdersApi'), build: useBackendBuild(workOrdersBuild) },
+  ];
+  const hasWorkOrders = useContext(WorkOrdersContext) !== null;
   const isServerAdmin = useIsServerAdmin();
   const nav = modules
     .flatMap((m) => m.nav ?? [])
-    .filter((e) => !e.adminOnly || isServerAdmin)
+    .filter((e) => (!e.adminOnly || isServerAdmin) && (!e.needsWorkOrders || hasWorkOrders))
     .map((e): NavLink => ({
       href: e.href,
       label: t(e.label),
@@ -43,7 +48,7 @@ export function AppFrame() {
             name={t('app.name')}
             commit={__APP_COMMIT__ === 'unknown' ? null : __APP_COMMIT__}
             builtAt={__APP_BUILT_AT__}
-            components={partNumbersBuild ? [{ name: t('app.partNumbersApi'), ...partNumbersBuild }] : []}
+            components={builds.flatMap(({ name, build }) => (build ? [{ name, ...build }] : []))}
           />
         }
       >

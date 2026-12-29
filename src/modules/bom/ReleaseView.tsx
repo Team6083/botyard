@@ -3,7 +3,7 @@ import { DataTable, FactList, TitleBar, type DataColumn, type Fact } from '@team
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BomChildKind, BomRelease, ItemType } from '../../api/part-numbers/client';
-import { personName } from '../../api/part-numbers/personName';
+import { personName } from '../../api/personName';
 import { ChildName, useChildName, type NamedChild } from './LineChild';
 import { releaseName } from './paths';
 import { SpareRulesTable } from './SpareRulesTable';

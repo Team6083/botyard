@@ -5,15 +5,17 @@
 #   npm run e2e:down    stop everything and delete its data
 #   npm run e2e:ci      up, run the tests (extra arguments go to Playwright), down
 #
-# part-numbers runs from PART_NUMBERS_IMAGE, by default the image of the commit pinned in package.json.
+# part-numbers and work-orders run from PART_NUMBERS_IMAGE and WORK_ORDERS_IMAGE, by default the images of the commits
+# pinned in package.json.
 set -eu
 
 cd "$(dirname "$0")/.."
 E2E_COMMIT="${E2E_COMMIT:-$(git rev-parse HEAD)}"
 PART_NUMBERS_IMAGE="${PART_NUMBERS_IMAGE:-ghcr.io/team6083/part-numbers:sha-$(node -p "require('./package.json').config.partNumbersOpenapi.slice(0, 7)")}"
+WORK_ORDERS_IMAGE="${WORK_ORDERS_IMAGE:-ghcr.io/team6083/work-orders:sha-$(node -p "require('./package.json').config.workOrdersOpenapi.slice(0, 7)")}"
 # Any partbook with GET /categories does; pinned so that a run is repeatable.
 PARTBOOK_IMAGE="${PARTBOOK_IMAGE:-ghcr.io/team6083/partbook:sha-94a07ca}"
-export PART_NUMBERS_IMAGE PARTBOOK_IMAGE
+export PART_NUMBERS_IMAGE WORK_ORDERS_IMAGE PARTBOOK_IMAGE
 
 compose() {
   docker compose -f e2e/docker-compose.yml "$@"

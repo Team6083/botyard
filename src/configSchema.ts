@@ -32,6 +32,8 @@ export const configSchema = z.strictObject({
   // One entry per backend service. Adding a backend adds a key here; nothing else is accepted.
   apis: z.strictObject({
     partNumbers: z.strictObject({ baseUrl: origin }),
+    // Left out, the app has no work orders.
+    workOrders: z.strictObject({ baseUrl: origin }).optional(),
   }),
   oidc: z.strictObject({
     authority: z.url({ protocol: /^https?$/ }),

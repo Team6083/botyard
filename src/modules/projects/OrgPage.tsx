@@ -8,6 +8,7 @@ import { useParams } from 'react-router';
 import { usePartNumbers } from '../../api/part-numbers/client';
 import { pageState } from '../../components/PageStates';
 import { AccessSection } from './AccessSection';
+import { projectAccess } from './bindings';
 import { EditOrgDialog } from './OrgDialog';
 import { OrgStatusDialog } from './OrgStatusDialog';
 import { NewProjectDialog } from './ProjectDialogs';
@@ -68,7 +69,7 @@ export function OrgPage() {
           empty={<EmptyState icon={<LuFolderKanban />} title={t('noneInOrg')} />}
         />
       </Stack>
-      {scopes.includes('core:manage_members') && <AccessSection scope={{ org: org.data.key, name: org.data.name }} />}
+      {scopes.includes('core:manage_members') && <AccessSection access={projectAccess(api, { org: org.data.key, name: org.data.name })} />}
       <EditOrgDialog open={dialog === 'edit'} onClose={() => setDialog(null)} org={org.data} />
       <OrgStatusDialog open={dialog === 'archive'} onClose={() => setDialog(null)} org={org.data} action="archive" />
       <OrgStatusDialog open={dialog === 'unarchive'} onClose={() => setDialog(null)} org={org.data} action="unarchive" />

@@ -18,16 +18,16 @@ export async function signIn(page: Page, user: UserKey): Promise<void> {
 }
 
 /** An API client with the token the signed-in page holds. */
-export async function apiOf(page: Page, request: APIRequestContext) {
+export async function apiOf(page: Page, request: APIRequestContext, baseUrl = API_URL) {
   const token = await page.evaluate(() => {
     const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))!;
     return (JSON.parse(sessionStorage.getItem(key)!) as { access_token: string }).access_token;
   });
   return async <T>(method: string, path: string, data?: unknown, ifMatch?: number): Promise<T> => {
-    const res = await request.fetch(`${API_URL}${path}`, {
+    const res = await request.fetch(`${baseUrl}${path}`, {
       method, data, headers: { Authorization: `Bearer ${token}`, ...(ifMatch ? { 'If-Match': `"${ifMatch}"` } : {}) },
     });
-    // 409 key_taken: the environment was seeded by an earlier run.
+    // 409 key_taken, process_exists: the environment was seeded by an earlier run.
     expect(res.ok() || res.status() === 409, `${method} ${path}: ${res.status()} ${await res.text()}`).toBe(true);
     return (await res.json()) as T;
   };

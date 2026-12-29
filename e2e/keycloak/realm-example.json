@@ -21,6 +21,16 @@
           "name": "admin",
           "description": "part-numbers server admin (ADMIN_ROLES=part-numbers-api:admin)"
         }
+      ],
+      "work-orders-api": [
+        {
+          "name": "user",
+          "description": "May use work-orders (ALLOWED_ROLES=work-orders-api:user)"
+        },
+        {
+          "name": "admin",
+          "description": "work-orders server admin (ADMIN_ROLES=work-orders-api:admin)"
+        }
       ]
     },
     "realm": [
@@ -34,6 +44,18 @@
     {
       "clientId": "part-numbers-api",
       "name": "part-numbers API (audience and client roles only)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": []
+    },
+    {
+      "clientId": "work-orders-api",
+      "name": "work-orders API (audience and client roles only)",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": false,
@@ -72,6 +94,18 @@
           "consentRequired": false,
           "config": {
             "included.client.audience": "part-numbers-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "work-orders-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "work-orders-api",
             "access.token.claim": "true",
             "id.token.claim": "false",
             "introspection.token.claim": "true"
@@ -152,6 +186,15 @@
           "admin"
         ]
       }
+    ],
+    "work-orders-api": [
+      {
+        "client": "botyard-web",
+        "roles": [
+          "user",
+          "admin"
+        ]
+      }
     ]
   },
   "users": [
@@ -172,6 +215,9 @@
       "clientRoles": {
         "part-numbers-api": [
           "admin"
+        ],
+        "work-orders-api": [
+          "admin"
         ]
       }
     },
@@ -191,6 +237,9 @@
       ],
       "clientRoles": {
         "part-numbers-api": [
+          "user"
+        ],
+        "work-orders-api": [
           "user"
         ]
       },

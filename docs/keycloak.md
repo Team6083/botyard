@@ -14,14 +14,15 @@ Create `botyard-web`, the client of this app:
 
 ## Mappers
 
-Add both to the dedicated scope of `botyard-web`, with "Add to access token" on:
+Add these to the dedicated scope of `botyard-web`, with "Add to access token" on:
 
-1. **Audience**: included client audience `part-numbers-api`. Without it the API answers 401. Each further backend adds one audience mapper.
-2. **Group Membership**: token claim name `groups`, **Full group path on**. Without this claim, people whose access comes from a group binding are treated as having no access.
+1. **Audience**: included client audience `part-numbers-api`. Without it the API answers 401.
+2. **Audience** for work-orders, when `apis.workOrders` is configured: `work-orders-api`. Without it the work orders pages say that the sign-in was not accepted. Each further backend adds one audience mapper.
+3. **Group Membership**: token claim name `groups`, **Full group path on**. Without this claim, people whose access comes from a group binding are treated as having no access.
 
 ## Roles
 
-Assign to the dedicated scope only the roles that part-numbers names in `ADMIN_ROLES` and `ALLOWED_ROLES`, and roles used in role bindings. With Full scope allowed off, other roles do not reach the token.
+Assign to the dedicated scope only the roles that part-numbers and work-orders name in `ADMIN_ROLES` and `ALLOWED_ROLES`, and roles used in role bindings. With Full scope allowed off, other roles do not reach the token.
 
 ## Token lifetimes
 

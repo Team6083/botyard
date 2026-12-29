@@ -22,6 +22,11 @@ describe('parseConfig', () => {
     expect(() => parseConfig({ ...valid, apis: {} })).toThrow(ConfigError);
     expect(() => parseConfig({ oidc: valid.oidc })).toThrow(ConfigError);
   });
+  it('accepts work-orders, which may be left out', () => {
+    const workOrders = { baseUrl: 'https://work-orders.example.org' };
+    expect(parseConfig({ ...valid, apis: { ...valid.apis, workOrders } }).apis.workOrders).toEqual(workOrders);
+    expect(parseConfig(valid).apis.workOrders).toBeUndefined();
+  });
   it('accepts only known backends under apis', () => {
     expect(() => parseConfig({ ...valid, apis: { ...valid.apis, hub: { baseUrl: 'https://hub.example.org' } } })).toThrow(ConfigError);
     expect(() => parseConfig({ ...valid, apiBaseUrl: 'https://api.example.org' })).toThrow(ConfigError);

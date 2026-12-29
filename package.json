@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "gen:api": "node scripts/fetch-openapi.mjs part-numbers && openapi-typescript .generated/part-numbers-openapi.yaml -o src/api/part-numbers/schema.d.ts",
+    "gen:api": "node scripts/fetch-openapi.mjs && openapi-typescript .generated/part-numbers-openapi.yaml -o src/api/part-numbers/schema.d.ts && openapi-typescript .generated/work-orders-openapi.yaml -o src/api/work-orders/schema.d.ts",
     "postinstall": "npm run gen:api",
     "e2e": "playwright test",
     "e2e:up": "sh e2e/env.sh up",
@@ -25,7 +25,8 @@
     "e2e:ci": "sh e2e/env.sh ci"
   },
   "config": {
-    "partNumbersOpenapi": "ce8071c37c403fa31ab9757bdccc3fd5600d338f"
+    "partNumbersOpenapi": "ce8071c37c403fa31ab9757bdccc3fd5600d338f",
+    "workOrdersOpenapi": "4961da7881c4ea4e3f7b26012662720a8777416b"
   },
   "overrides": {
     "openapi-typescript": {

@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from '@team6083/ui';
 import { useState } from 'react';
 import { RouterProvider } from 'react-router';
-import { partNumbersBuild } from './api/builds';
+import { partNumbersBuild, workOrdersBuild } from './api/builds';
 import { createAuthedFetch } from './api/fetch';
 import { createPartNumbersClient, PartNumbersContext } from './api/part-numbers/client';
+import { createWorkOrdersClient, WorkOrdersContext } from './api/work-orders/client';
 import { AppAuth } from './auth/AppAuth';
 import { createUserManager } from './auth/oidc';
 import { createSession } from './auth/session';
@@ -23,10 +24,12 @@ export function App() {
   const [app] = useState(() => {
     const manager = createUserManager(config);
     const session = createSession(manager);
+    const { partNumbers, workOrders } = config.apis;
     return {
       manager,
       session,
-      partNumbers: createPartNumbersClient(config.apis.partNumbers.baseUrl, createAuthedFetch(session, partNumbersBuild.record)),
+      partNumbers: createPartNumbersClient(partNumbers.baseUrl, createAuthedFetch(session.api('partNumbers'), partNumbersBuild.record)),
+      workOrders: workOrders ? createWorkOrdersClient(workOrders.baseUrl, createAuthedFetch(session.api('workOrders'), workOrdersBuild.record)) : null,
       queryClient: createQueryClient(),
     };
   });
@@ -34,7 +37,9 @@ export function App() {
     <AppAuth manager={app.manager} session={app.session}>
       <QueryClientProvider client={app.queryClient}>
         <PartNumbersContext.Provider value={app.partNumbers}>
-          <Pages />
+          <WorkOrdersContext.Provider value={app.workOrders}>
+            <Pages />
+          </WorkOrdersContext.Provider>
         </PartNumbersContext.Provider>
       </QueryClientProvider>
     </AppAuth>

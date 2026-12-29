@@ -5,6 +5,7 @@ The build contains no environment values. The app loads `config.json` (relative 
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `apis.partNumbers.baseUrl` | yes | Origin of the part-numbers service, without a path. The app adds `/api/v1`. That service must list this app's origin in `CORS_ALLOWED_ORIGINS`. |
+| `apis.workOrders.baseUrl` | no | Origin of the work-orders service, in the same form; it too must list this app's origin in `CORS_ALLOWED_ORIGINS`. Left out, the app has no work orders. |
 | `oidc.authority` | yes | OIDC issuer (Keycloak realm URL). |
 | `oidc.clientId` | yes | This app's public client, see [keycloak.md](keycloak.md). |
 | `oidc.scope` | no | Default `openid profile email`. Must not include `offline_access`. |

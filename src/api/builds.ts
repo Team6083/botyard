@@ -36,8 +36,9 @@ export function createBuildStore(): BuildStore {
 }
 
 export const partNumbersBuild = createBuildStore();
+export const workOrdersBuild = createBuildStore();
 
-/** The build of part-numbers; null until it has answered a request. */
-export function usePartNumbersBuild(): BackendBuild | null {
-  return useSyncExternalStore(partNumbersBuild.subscribe, partNumbersBuild.get);
+/** The build of a backend; null until it has answered a request. */
+export function useBackendBuild(store: BuildStore): BackendBuild | null {
+  return useSyncExternalStore(store.subscribe, store.get);
 }

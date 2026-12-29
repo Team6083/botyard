@@ -2,6 +2,8 @@
 export const WEB_URL = 'http://localhost:28173';
 export const API_URL = 'http://localhost:28080/api/v1';
 
+export const WORK_ORDERS_URL = 'http://localhost:28082/api/v1';
+
 /** partbook as the seed reaches it. */
 export const PARTBOOK_URL = 'http://localhost:28081/api/v1';
 
@@ -9,6 +11,7 @@ export const READY_URLS = [
   `${WEB_URL}/config.json`,
   'http://localhost:28090/readyz',
   'http://localhost:28091/readyz',
+  'http://localhost:28092/readyz',
   // Keycloak as seen from the test runner; the browser uses http://keycloak:28180.
   'http://localhost:28180/realms/example/.well-known/openid-configuration',
 ];

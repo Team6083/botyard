@@ -1,7 +1,8 @@
 {
   "orgName": "Example Robotics Club",
   "apis": {
-    "partNumbers": { "baseUrl": "http://localhost:8080" }
+    "partNumbers": { "baseUrl": "http://localhost:8080" },
+    "workOrders": { "baseUrl": "http://localhost:8085" }
   },
   "oidc": {
     "authority": "https://sso.example.org/realms/example",

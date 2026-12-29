@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { LuArrowLeft, LuEllipsis, LuPackage, LuPencil, LuPlus } from 'react-icons/lu';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { usePartNumbers, type Item } from '../../api/part-numbers/client';
-import { personName } from '../../api/part-numbers/personName';
+import { personName } from '../../api/personName';
 import { CopyText } from '../../components/CopyText';
 import { PageError, PageSkeleton } from '../../components/PageStates';
 import { RouteAnchor, RouteButton } from '../../components/RouteLinks';

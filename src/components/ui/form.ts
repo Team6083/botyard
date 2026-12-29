@@ -27,16 +27,28 @@ export function useFieldError() {
   return (e: { message?: string } | undefined) => (e?.message ? t(e.message) : undefined);
 }
 
+/** The form's name for a JSON path: items[2].name -> items.2.name. */
+const fieldPath = (field: string) => field.replace(/\[(\d+)\]/g, '.$1');
+
+function hasField(values: unknown, path: string): boolean {
+  let at = values;
+  for (const key of path.split('.')) {
+    if (typeof at !== 'object' || at === null || !Object.hasOwn(at, key)) return false;
+    at = (at as Record<string, unknown>)[key];
+  }
+  return true;
+}
+
 /** Puts the server's field errors on the form; returns the ones the form has no field for. */
 export function useServerFieldErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): FieldIssue[] {
-  const names = Object.keys(form.getValues());
   const { setError } = form;
   const { i18n } = useTranslation();
   useEffect(() => {
     for (const issue of fieldIssues(error)) {
       const key = `common:fieldCodes.${issue.code}`;
-      if (issue.field in form.getValues()) setError(issue.field as Path<T>, { type: 'server', message: i18n.exists(key) ? key : 'common:fieldCodes.invalid' });
+      const path = fieldPath(issue.field);
+      if (hasField(form.getValues(), path)) setError(path as Path<T>, { type: 'server', message: i18n.exists(key) ? key : 'common:fieldCodes.invalid' });
     }
   }, [error, form, setError, i18n]);
-  return fieldIssues(error).filter((i) => !names.includes(i.field));
+  return fieldIssues(error).filter((i) => !hasField(form.getValues(), fieldPath(i.field)));
 }

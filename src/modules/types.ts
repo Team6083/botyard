@@ -25,6 +25,8 @@ export interface NavEntry {
   prefixes?: string[];
   /** Shown only to server admins. */
   adminOnly?: boolean;
+  /** Shown only when this deployment has the work-orders service. */
+  needsWorkOrders?: boolean;
 }
 
 /**

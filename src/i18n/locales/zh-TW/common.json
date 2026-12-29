@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "botyard",
-    "partNumbersApi": "part-numbers API"
+    "partNumbersApi": "part-numbers API",
+    "workOrdersApi": "work-orders API"
   },
   "language": {
     "en": "English",

@@ -6,9 +6,10 @@ import { projectsModule } from './projects';
 import { ProjectLayout } from './projects/ProjectLayout';
 import { ProjectHome } from './projects/ProjectHome';
 import type { AppModule } from './types';
+import { workOrdersModule } from './work-orders';
 
 /** Every module of the app, in the order of the navigation and of the project tabs. */
-export const modules: AppModule[] = [partsModule, bomModule, projectsModule, adminModule];
+export const modules: AppModule[] = [partsModule, bomModule, projectsModule, workOrdersModule, adminModule];
 
 const tabs = modules.flatMap((m) => m.projectTabs ?? []);
 
