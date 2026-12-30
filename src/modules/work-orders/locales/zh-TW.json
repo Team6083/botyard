@@ -76,7 +76,7 @@
   "produceTitle": "回報 {{no}} 的生產",
   "inspectTitle": "回報 {{no}} 的檢查",
   "producedNow": "做好幾個",
-  "producedHelp": "還要做 {{count}} 個。可以多做，多的當備品。",
+  "producedHelp": "還缺 {{count}} 個，包含要重修的。可以多做，多的當備品。",
   "inspectHelp": "待檢查：{{count}} 個",
   "inspectNothing": "請至少填一個。",
   "history": "歷史紀錄",
@@ -138,6 +138,7 @@
     "production": "生產",
     "inspection": "檢查"
   },
+  "failedBefore": "檢查不合格的累計：{{results}}。需要補的數量已經算在「還缺」裡。",
   "inspectResultHelp": {
     "passed": "可以用。多做的也算在這裡。",
     "rework": "不合格，但同一個零件修一下還能用。修好後要再回報一次生產。",
@@ -149,7 +150,7 @@
     "rework": "重修",
     "scrapped": "報廢",
     "awaitingInspection": "待檢查",
-    "remaining": "還要做"
+    "remaining": "還缺"
   },
   "action": {
     "accept": "接單",

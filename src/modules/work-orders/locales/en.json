@@ -76,7 +76,7 @@
   "produceTitle": "Report production of {{no}}",
   "inspectTitle": "Report inspection of {{no}}",
   "producedNow": "Parts made",
-  "producedHelp": "{{count}} still to make. More is fine; the rest are spares.",
+  "producedHelp": "{{count}} still needed, counting any to fix. More is fine; the rest are spares.",
   "inspectHelp": "Awaiting inspection: {{count}}",
   "inspectNothing": "Enter at least one part.",
   "history": "History",
@@ -138,6 +138,7 @@
     "production": "Production",
     "inspection": "Inspection"
   },
+  "failedBefore": "Failed inspection so far: {{results}}. Any still to be replaced or fixed are part of “Still needed”.",
   "inspectResultHelp": {
     "passed": "Good to use. Extra parts count here too.",
     "rework": "Not right yet, but the same part can be fixed. Report it as made again once it is.",
@@ -149,7 +150,7 @@
     "rework": "Rework",
     "scrapped": "Scrapped",
     "awaitingInspection": "Awaiting inspection",
-    "remaining": "Still to make"
+    "remaining": "Still needed"
   },
   "action": {
     "accept": "Accept",

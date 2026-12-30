@@ -54,6 +54,16 @@ test('an order is placed, accepted, made, inspected and completed', async ({ pag
   await dialog.getByLabel('Reason').fill('Measured the wrong part');
   await dialog.getByRole('button', { name: 'Void' }).click();
   await expect(page.getByText('In progress', { exact: true }).first()).toBeVisible();
+
+  // One part has to be fixed: it is the one still needed, not one more.
+  await page.getByRole('button', { name: 'Report inspection' }).click();
+  await dialog.getByLabel('Passed').fill('1');
+  await dialog.getByLabel('Rework').fill('1');
+  await dialog.getByRole('button', { name: 'Report inspection' }).click();
+  await expect(page.getByText('Failed inspection so far: Rework 1.')).toBeVisible();
+  await shot(page, 'rework-desktop');
+  await page.getByRole('button', { name: 'Report production' }).click();
+  await expect(dialog.getByLabel('Parts made')).toHaveValue('1');
 });
 
 test('accepted work orders go to a vendor, come back, are inspected and close the job', async ({ page, request }) => {

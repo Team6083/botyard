@@ -17,11 +17,8 @@ export function ProgressCard({ workOrder: w, actions, pending, onStep }: Props) 
   const { counts } = w;
   const steps = STEPS.filter((s) => actions.includes(s));
   const primary = primaryAction(w, actions);
-  const figures = [
-    ...(['awaitingInspection', 'remaining'] as const),
-    // Only worth a look when there are any.
-    ...(['rework', 'scrapped'] as const).filter((k) => counts[k] > 0),
-  ];
+  // Totals over all inspections, which do not go down once the parts are fixed or replaced: next to what is still needed they would read as more work.
+  const failed = (['rework', 'scrapped'] as const).filter((k) => counts[k] > 0).map((k) => `${t(`counts.${k}`)} ${counts[k]}`);
   return (
     <Card.Root>
       <Card.Body>
@@ -29,7 +26,7 @@ export function ProgressCard({ workOrder: w, actions, pending, onStep }: Props) 
           <Flex gap="4" wrap="wrap" justify="space-between" align="flex-end">
             <HStack gap="6" wrap="wrap" align="flex-end">
               <Figure label={t('passedOf')} value={`${counts.passed} / ${w.quantity}`} large />
-              {figures.map((k) => <Figure key={k} label={t(`counts.${k}`)} value={counts[k]} />)}
+              {(['awaitingInspection', 'remaining'] as const).map((k) => <Figure key={k} label={t(`counts.${k}`)} value={counts[k]} />)}
             </HStack>
             {steps.length > 0 && (
               <HStack wrap="wrap">
@@ -43,6 +40,7 @@ export function ProgressCard({ workOrder: w, actions, pending, onStep }: Props) 
           <Progress.Root size="sm" colorPalette="green" max={w.quantity} value={Math.min(counts.passed, w.quantity)} aria-label={t('progress')}>
             <Progress.Track><Progress.Range /></Progress.Track>
           </Progress.Root>
+          {failed.length > 0 && <Text textStyle="sm" color="fg.muted">{t('failedBefore', { results: failed.join(' · ') })}</Text>}
         </Stack>
       </Card.Body>
     </Card.Root>
