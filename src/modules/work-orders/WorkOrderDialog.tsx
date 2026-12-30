@@ -1,25 +1,26 @@
 import { Input, SimpleGrid, Textarea } from '@chakra-ui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toaster } from '@team6083/ui';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { hasCode, isVersionConflict } from '../../api/errors';
 import { nameProfile } from '../../api/personName';
 import { useBase } from '../../api/useBase';
-import { useWorkOrders, type WorkOrder } from '../../api/work-orders/client';
+import type { WorkOrder } from '../../api/work-orders/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { AppDialog, DialogForm } from '../../components/ui/dialog';
 import { FormField } from '../../components/ui/field';
 import { useFieldError, useServerFieldErrors } from '../../components/ui/form';
 import { SelectField } from '../../components/ui/select';
-import { PersonPicker } from '../projects/PersonPicker';
-import { peopleSearch } from './access';
+import { AssigneeField } from './AssigneeField';
 import { PRIORITIES } from './filters';
 import { workOrderNo } from './paths';
 import { ProcessField } from './ProcessField';
 import { useAcceptWorkOrder, useLoadWorkOrder, useUpdateWorkOrder } from './queries';
 import { acceptFields, editableFields } from './rules';
+import { StockField } from './StockField';
 import { useTexts } from './texts';
+import { MaterialField, UsedField } from './UsedField';
 import { useViewer } from './useWorkshops';
 import { patchBody, valuesOf, workOrderSchema } from './workOrderForm';
 
@@ -43,7 +44,6 @@ export function WorkOrderDialog({ open, onClose, workOrder, mode }: Props) {
 function WorkOrderForm({ workOrder, mode, onClose }: Omit<Props, 'open'>) {
   const { t } = useTranslation('work-orders');
   const { known } = useTexts();
-  const api = useWorkOrders();
   const viewer = useViewer();
   const update = useUpdateWorkOrder();
   const accept = useAcceptWorkOrder();
@@ -62,6 +62,7 @@ function WorkOrderForm({ workOrder, mode, onClose }: Omit<Props, 'open'>) {
   const rest = useServerFieldErrors(form, save.error);
   const { errors } = form.formState;
   const { register, control } = form;
+  const [stockPartId, stockSpec] = useWatch({ control, name: ['stockPartId', 'stockSpec'] });
   const submit = form.handleSubmit((values) => {
     const patch = patchBody(base, values, groups);
     if (mode === 'edit' && Object.keys(patch).length === 0) return onClose();
@@ -79,7 +80,7 @@ function WorkOrderForm({ workOrder, mode, onClose }: Omit<Props, 'open'>) {
           <FormField label={t('partName')} required errorText={fieldError(errors.part?.name)}><Input autoComplete="off" {...register('part.name')} /></FormField>
           <FormField label={t('partNumber')} errorText={fieldError(errors.part?.partNumber)}><Input autoComplete="off" {...register('part.partNumber')} /></FormField>
           <FormField label={t('revision')} errorText={fieldError(errors.part?.revision)}><Input autoComplete="off" {...register('part.revision')} /></FormField>
-          <FormField label={t('material')} errorText={fieldError(errors.part?.material)}><Input autoComplete="off" {...register('part.material')} /></FormField>
+          <Controller key={`material ${base.version}`} control={control} name="part.material" render={({ field }) => <MaterialField value={field.value} onChange={field.onChange} errorText={fieldError(errors.part?.material)} />} />
           <FormField label={t('fileLocation')} helperText={t('fileLocationHelp')} errorText={fieldError(errors.part?.fileLocation)}><Input autoComplete="off" {...register('part.fileLocation')} /></FormField>
         </SimpleGrid>
       )}
@@ -108,19 +109,26 @@ function WorkOrderForm({ workOrder, mode, onClose }: Omit<Props, 'open'>) {
               />
             )}
           />
-          <FormField label={t('stockSpec')} helperText={t('stockSpecHelp')} errorText={fieldError(errors.stockSpec)}><Input autoComplete="off" {...register('stockSpec')} /></FormField>
-          <FormField label={t('stockSource')} errorText={fieldError(errors.stockSource)}><Input autoComplete="off" {...register('stockSource')} /></FormField>
-          {groups.includes('machine') && <FormField label={t('machine')} errorText={fieldError(errors.machine)}><Input autoComplete="off" {...register('machine')} /></FormField>}
+          <StockField
+            key={`stock ${base.version}`}
+            workshop={base.workshop}
+            value={{ stockPartId, stockSpec }}
+            onChange={(stock) => {
+              form.setValue('stockPartId', stock.stockPartId);
+              form.setValue('stockSpec', stock.stockSpec);
+              form.clearErrors(['stockPartId', 'stockSpec']);
+            }}
+            errorText={fieldError(errors.stockPartId ?? errors.stockSpec)}
+          />
+          <Controller key={`source ${base.version}`} control={control} name="stockSource" render={({ field }) => <UsedField kind="stockSource" value={field.value} onChange={field.onChange} errorText={fieldError(errors.stockSource)} />} />
+          {groups.includes('machine') && <Controller key={`machine ${base.version}`} control={control} name="machine" render={({ field }) => <UsedField kind="machine" value={field.value} onChange={field.onChange} errorText={fieldError(errors.machine)} />} />}
         </SimpleGrid>
       )}
       {groups.includes('planning') && (
         <>
-          <PersonPicker
+          <AssigneeField
             // Loading the latest may bring another assignee.
             key={base.version}
-            search={peopleSearch(api)}
-            label={t('assignee')}
-            helperText={t('assigneeHelp')}
             initial={base.assignee ? { ...nameProfile(base.assignee), id: base.assignee.id } : undefined}
             errorText={fieldError(errors.assigneeId)}
             onChange={(id) => form.setValue('assigneeId', id)}

@@ -18,11 +18,12 @@ import { RouteButton } from '../../components/RouteLinks';
 import { AppDialog, DialogForm } from '../../components/ui/dialog';
 import { FormField } from '../../components/ui/field';
 import { requiredText, useFieldError, useServerFieldErrors } from '../../components/ui/form';
+import { OrderProgress } from './OrderProgress';
 import { orderNo, ordersPath } from './paths';
 import { orderQuery, useRenameOrder } from './queries';
 import { useTexts } from './texts';
 import { useViewer } from './useWorkshops';
-import { WorkOrderTable } from './WorkOrderTable';
+import { WorkBoard } from './WorkBoard';
 
 export function OrderPage() {
   const { t } = useTranslation('work-orders');
@@ -52,7 +53,7 @@ export function OrderPage() {
         <Card.Body>
           <FactList
             items={[
-              { label: t('progress'), value: t('progressOf', o.progress) },
+              { label: t('progress'), value: <OrderProgress order={o} /> },
               { label: t('requester'), value: personName(o.requester) },
               { label: t('createdAt'), value: time(o.createdAt) },
               { label: t('source'), value: known('system', o.source.system) },
@@ -62,7 +63,7 @@ export function OrderPage() {
           />
         </Card.Body>
       </Card.Root>
-      <WorkOrderTable workOrders={o.workOrders} />
+      <WorkBoard workOrders={o.workOrders} columns={['status', 'left', 'due', 'making', 'assignee']} details />
       <AppDialog open={renaming} onClose={() => setRenaming(false)} title={t('renameOrder', { no: orderNo(o) })}>
         <RenameForm order={o} onClose={() => setRenaming(false)} />
       </AppDialog>

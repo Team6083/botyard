@@ -26,7 +26,7 @@ export function ErrorAlert({ error, issues, onLoadLatest, loadingLatest, onRetry
   const text = conflict ? t(onLoadLatest ? 'errors.version_conflict' : 'errors.busy') : errorText(error);
   const listed = issues ?? fieldIssues(error);
   return (
-    <Alert.Root status="error" role="alert">
+    <Alert.Root status="error" role="alert" alignItems={listed.length > 0 || children ? undefined : 'center'}>
       <Alert.Indicator />
       <Alert.Content>
         <Alert.Description>{text}</Alert.Description>

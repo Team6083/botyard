@@ -30,7 +30,7 @@ export function AppFrame() {
     .filter((e) => (!e.adminOnly || isServerAdmin) && (!e.needsWorkOrders || hasWorkOrders))
     .map((e): NavLink => ({
       href: e.href,
-      label: t(e.label),
+      label: e.badge ? <>{t(e.label)}{e.badge}</> : t(e.label),
       icon: e.icon,
       active: pathname === e.href || (e.prefixes ?? []).some((p) => pathname.startsWith(`${p}/`)),
     }));

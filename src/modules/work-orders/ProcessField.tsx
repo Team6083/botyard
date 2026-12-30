@@ -13,9 +13,11 @@ interface Props {
   current?: { id: string; name: string } | null;
   errorText?: string;
   helperText?: string;
+  /** The choice of none; by default "not chosen". */
+  placeholder?: string;
 }
 
-export function ProcessField({ workshop, value, onChange, current, errorText, helperText }: Props) {
+export function ProcessField({ workshop, value, onChange, current, errorText, helperText, placeholder }: Props) {
   const { t } = useTranslation('work-orders');
   const processes = useQuery(processesQuery(useWorkOrders(), workshop));
   const options = (processes.data ?? []).filter((p) => p.status === 'active').map((p) => ({ value: p.id, label: p.name }));
@@ -24,7 +26,7 @@ export function ProcessField({ workshop, value, onChange, current, errorText, he
   }
   return (
     <>
-      <SelectField label={t('process')} value={value} onChange={onChange} placeholder={t('noProcess')} options={options} errorText={errorText} helperText={helperText} />
+      <SelectField label={t('process')} value={value} onChange={onChange} placeholder={placeholder ?? t('noProcess')} options={options} errorText={errorText} helperText={helperText} />
       {processes.isError && <ErrorAlert error={processes.error} onRetry={() => void processes.refetch()} />}
     </>
   );

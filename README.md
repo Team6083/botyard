@@ -2,7 +2,7 @@
 
 The web front end of the botyard platform: a static single-page app (React, Vite, Chakra UI) that signs users in with OIDC and calls backend APIs directly from the browser. It serves no API of its own.
 
-It covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers), and work orders, served by [work-orders](https://github.com/Team6083/work-orders). Work orders are optional.
+It covers part numbers and bills of materials, both served by [part-numbers](https://github.com/Team6083/part-numbers), and work orders with their outsource jobs, the batches made by a vendor, served by [work-orders](https://github.com/Team6083/work-orders). Work orders are optional.
 
 ## Setup
 

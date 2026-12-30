@@ -1,5 +1,5 @@
 import { HStack, Stack, Text } from '@chakra-ui/react';
-import { DataTable, type DataColumn, type DataPagination, type DataSort } from '@team6083/ui';
+import { DataTable, type DataColumn, type DataPagination, type DataSort, type DataTableSelection, type RowAction } from '@team6083/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -15,9 +15,12 @@ interface Props {
   empty?: ReactNode;
   pagination?: DataPagination;
   sort?: DataSort;
+  /** For picking work orders: a click on a row picks it, and links leave the page as it is. */
+  selection?: DataTableSelection<WorkOrder>;
+  rowActions?: (w: WorkOrder) => RowAction[];
 }
 
-export function WorkOrderTable({ workOrders, empty, pagination, sort }: Props) {
+export function WorkOrderTable({ workOrders, empty, pagination, sort, selection, rowActions }: Props) {
   const { t } = useTranslation('work-orders');
   const { day } = useTexts();
   const navigate = useNavigate();
@@ -28,7 +31,7 @@ export function WorkOrderTable({ workOrders, empty, pagination, sort }: Props) {
       priority: 'primary',
       cell: (w) => (
         <Stack gap="0">
-          <RouteAnchor to={workOrderPath(w)}>{`${workOrderNo(w)} ${w.part.name}`}</RouteAnchor>
+          <RouteAnchor to={workOrderPath(w)} target={selection && '_blank'}>{`${workOrderNo(w)} ${w.part.name}`}</RouteAnchor>
           {w.part.partNumber && <Text textStyle="xs" color="fg.muted">{w.part.partNumber}</Text>}
         </Stack>
       ),
@@ -49,7 +52,15 @@ export function WorkOrderTable({ workOrders, empty, pagination, sort }: Props) {
       empty={empty}
       sort={sort}
       pagination={pagination}
+      selection={selection}
+      rowActions={rowActions}
       onRowClick={(w, e) => {
+        if (selection) {
+          const { selected, onChange, canSelect } = selection;
+          if (selected.includes(w.id)) onChange(selected.filter((id) => id !== w.id));
+          else if (canSelect?.(w) ?? true) onChange([...selected, w.id]);
+          return;
+        }
         if (!e.metaKey && !e.ctrlKey) void navigate(workOrderPath(w));
       }}
     />

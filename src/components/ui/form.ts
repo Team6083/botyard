@@ -39,16 +39,21 @@ function hasField(values: unknown, path: string): boolean {
   return true;
 }
 
-/** Puts the server's field errors on the form; returns the ones the form has no field for. */
-export function useServerFieldErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): FieldIssue[] {
+const sameName = (field: string) => field;
+
+/**
+ * Puts the server's field errors on the form; returns the ones the form has no field for. `rename` gives the form's
+ * name of a field that is called something else there; it must stay the same function from one render to the next.
+ */
+export function useServerFieldErrors<T extends FieldValues>(form: UseFormReturn<T>, error: unknown, rename: (field: string) => string = sameName): FieldIssue[] {
   const { setError } = form;
   const { i18n } = useTranslation();
   useEffect(() => {
     for (const issue of fieldIssues(error)) {
       const key = `common:fieldCodes.${issue.code}`;
-      const path = fieldPath(issue.field);
+      const path = fieldPath(rename(issue.field));
       if (hasField(form.getValues(), path)) setError(path as Path<T>, { type: 'server', message: i18n.exists(key) ? key : 'common:fieldCodes.invalid' });
     }
-  }, [error, form, setError, i18n]);
-  return fieldIssues(error).filter((i) => !hasField(form.getValues(), fieldPath(i.field)));
+  }, [error, form, setError, i18n, rename]);
+  return fieldIssues(error).filter((i) => !hasField(form.getValues(), fieldPath(rename(i.field))));
 }

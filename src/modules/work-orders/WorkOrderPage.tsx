@@ -1,29 +1,27 @@
-import { Alert, Button, Card, HStack, IconButton, Menu, Portal, Stack, Text } from '@chakra-ui/react';
+import { Alert, Button, Card, Grid, HStack, IconButton, Menu, Portal, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { FactList, TitleBar, toaster, type Fact } from '@team6083/ui';
-import { useState } from 'react';
+import { FactList, TitleBar, type Fact } from '@team6083/ui';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowLeft, LuEllipsis, LuPencil } from 'react-icons/lu';
 import { useParams } from 'react-router';
-import { isVersionConflict } from '../../api/errors';
 import { personName } from '../../api/personName';
-import { useWorkOrders, type WorkOrder, type WorkOrderRecord } from '../../api/work-orders/client';
-import { CopyText } from '../../components/CopyText';
-import { ExternalLink } from '../../components/ExternalLink';
+import { useWorkOrders, type WorkOrder } from '../../api/work-orders/client';
+import { LinkedText } from '../../components/LinkedText';
 import { pageState } from '../../components/PageStates';
 import { RouteAnchor, RouteButton } from '../../components/RouteLinks';
-import { useErrorText } from '../../components/useErrorText';
-import { History } from './History';
-import { orderNo, orderPath, workOrderNo, workOrdersPath } from './paths';
-import { useStep, workOrderQuery, type ReasonStep } from './queries';
-import { ReasonDialog } from './ReasonDialog';
-import { RecordDialog } from './RecordDialog';
+import { FileLocation } from './FileLocation';
+import { WorkOrderHistory } from './History';
+import { NeedsMaker } from './NeedsMaker';
+import { orderNo, orderPath, outsourceJobNo, outsourceJobPath, workOrderNo, workOrdersPath } from './paths';
+import { ProgressCard } from './ProgressCard';
+import { workOrderQuery, type ReasonStep } from './queries';
 import { Records } from './Records';
-import { actionsFor, editableFields, type Action } from './rules';
+import { actionsFor, editableFields, lacksRole } from './rules';
 import { StatusBadges } from './StatusBadges';
 import { useTexts } from './texts';
 import { useViewer } from './useWorkshops';
-import { WorkOrderDialog } from './WorkOrderDialog';
+import { useWorkOrderDialogs, type WorkOrderDialogKind } from './useWorkOrderDialogs';
 
 export function WorkOrderPage() {
   const { id = '' } = useParams();
@@ -34,32 +32,17 @@ export function WorkOrderPage() {
   return <Details key={query.data.id} workOrder={query.data} />;
 }
 
-type Dialog = { kind: 'edit' | 'accept' | 'production' | 'inspection' } | { kind: 'reason'; step: ReasonStep | { void: WorkOrderRecord } };
-
 /** The steps in the menu, the ones in sight being those that move the work on. */
 const MENU: ReasonStep[] = ['return', 'closeShort', 'reopen', 'cancel'];
 
 function Details({ workOrder: w }: { workOrder: WorkOrder }) {
   const { t } = useTranslation('work-orders');
-  const errorText = useErrorText();
   const viewer = useViewer()(w);
   const actions = actionsFor(w, viewer);
-  const can = (a: Action) => actions.includes(a);
-  const step = useStep();
-  // The last dialog stays while it fades out.
-  const [dialog, setDialog] = useState<Dialog>({ kind: 'edit' });
-  const [open, setOpen] = useState(false);
-  const show = (next: Dialog) => {
-    setDialog(next);
-    setOpen(true);
-  };
-  const close = () => setOpen(false);
-  const go = (name: 'start' | 'resubmit') =>
-    step.mutate({ base: w, step: name }, {
-      onSuccess: () => toaster.success({ title: t(`done.${name}`) }),
-      onError: (error) => toaster.error({ title: isVersionConflict(error) ? t('common:changedMeanwhile') : errorText(error) }),
-    });
-  const menu = MENU.filter(can);
+  const { show: showFor, onStep, pending, dialogs } = useWorkOrderDialogs([w]);
+  const show = (dialog: WorkOrderDialogKind) => showFor(w, dialog);
+  const editable = editableFields(w, viewer);
+  const menu = MENU.filter((a) => actions.includes(a));
   return (
     <Stack gap="6">
       <TitleBar
@@ -69,10 +52,7 @@ function Details({ workOrder: w }: { workOrder: WorkOrder }) {
         after={<StatusBadges workOrder={w} />}
         end={
           <HStack>
-            {can('accept') && <Button size="sm" onClick={() => show({ kind: 'accept' })}>{t('action.accept')}</Button>}
-            {can('resubmit') && <Button size="sm" loading={step.isPending} onClick={() => go('resubmit')}>{t('action.resubmit')}</Button>}
-            {can('start') && <Button size="sm" loading={step.isPending} onClick={() => go('start')}>{t('action.start')}</Button>}
-            {editableFields(w, viewer).length > 0 && (
+            {editable.length > 0 && (
               <Button size="sm" variant="outline" onClick={() => show({ kind: 'edit' })}>
                 <LuPencil />
                 {t('common:actions.edit')}
@@ -103,84 +83,92 @@ function Details({ workOrder: w }: { workOrder: WorkOrder }) {
           <Alert.Description whiteSpace="pre-wrap" overflowWrap="anywhere">{t('reasonIs', { reason: w.statusReason })}</Alert.Description>
         </Alert.Root>
       )}
-      {w.status === 'accepted' && w.fulfillment === 'in_house' && !w.process && (
-        <Alert.Root status="warning">
+      {lacksRole(w, viewer) && <NeedsMaker />}
+      {w.status === 'accepted' && (w.fulfillment === 'in_house' || w.outsourceJob) && !w.process && (
+        <Alert.Root alignItems="center" status="warning">
           <Alert.Indicator />
-          <Alert.Description>{t('needsProcess')}</Alert.Description>
+          <Alert.Content><Alert.Description>{t('needsProcess')}</Alert.Description></Alert.Content>
+          {editable.includes('making') && <Button size="sm" variant="outline" onClick={() => show({ kind: 'edit' })}>{t('chooseProcess')}</Button>}
         </Alert.Root>
       )}
       {w.status === 'accepted' && w.fulfillment === 'outsourced' && (
         <Alert.Root status="info">
           <Alert.Indicator />
-          <Alert.Description>{t('errors.outsource_job_required')}</Alert.Description>
+          <Alert.Description>{w.outsourceJob ? t('outsource.startsWithJob', { job: outsourceJobNo(w.outsourceJob) }) : t('errors.outsource_job_required')}</Alert.Description>
         </Alert.Root>
       )}
-      <Card.Root>
-        <Card.Body>
-          <FactList
-            minChildWidth="7rem"
-            items={[
-              { label: t('quantity'), value: w.quantity },
-              ...(['passed', 'awaitingInspection', 'remaining', 'produced', 'rework', 'scrapped'] as const).map((k) => ({ label: t(`counts.${k}`), value: w.counts[k] })),
-            ]}
-          />
-        </Card.Body>
-      </Card.Root>
-      <Card.Root>
-        <Card.Body>
-          <Stack gap="4">
-            <FactList minChildWidth="14rem" items={useFacts(w)} />
-            {w.note && (
-              <Stack gap="1">
-                <Text textStyle="sm" color="fg.muted">{t('note')}</Text>
-                <Text whiteSpace="pre-wrap" overflowWrap="anywhere">{w.note}</Text>
-              </Stack>
-            )}
-          </Stack>
-        </Card.Body>
-      </Card.Root>
-      <Records
-        workOrder={w}
-        onVoid={(record) => show({ kind: 'reason', step: { void: record } })}
-        actions={
-          <HStack>
-            {can('produce') && <Button size="sm" variant="outline" onClick={() => show({ kind: 'production' })}>{t('action.produce')}</Button>}
-            {can('inspect') && <Button size="sm" variant="outline" onClick={() => show({ kind: 'inspection' })}>{t('action.inspect')}</Button>}
-          </HStack>
-        }
-      />
-      <History workOrder={w} />
-
-      {(dialog.kind === 'edit' || dialog.kind === 'accept') && <WorkOrderDialog open={open} onClose={close} workOrder={w} mode={dialog.kind} />}
-      {(dialog.kind === 'production' || dialog.kind === 'inspection') && <RecordDialog open={open} onClose={close} workOrder={w} kind={dialog.kind} />}
-      {dialog.kind === 'reason' && <ReasonDialog open={open} onClose={close} workOrder={w} step={dialog.step} />}
+      <ProgressCard workOrder={w} actions={actions} pending={pending !== undefined} onStep={(name) => onStep(w, name)} />
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap="6" alignItems="start">
+        <Stack gap="6">
+          <Facts workOrder={w} />
+          <Records workOrder={w} onVoid={(record) => show({ kind: 'reason', step: { void: record } })} />
+        </Stack>
+        <WorkOrderHistory workOrder={w} />
+      </Grid>
+      {dialogs}
     </Stack>
   );
 }
 
-function useFacts(w: WorkOrder): Fact[] {
+/** What is known about the work order, by what it is about. What was not filled in is left out. */
+function Facts({ workOrder: w }: { workOrder: WorkOrder }) {
   const { t } = useTranslation('work-orders');
   const { day, time, known } = useTexts();
-  const none = <Text color="fg.muted">—</Text>;
-  const { part, source } = w;
-  const file = /^https?:\/\//i.test(part.fileLocation) ? <ExternalLink url={part.fileLocation}>{part.fileLocation}</ExternalLink> : <CopyText value={part.fileLocation} label={t('fileLocation')} />;
-  return [
-    { label: t('order'), value: <RouteAnchor to={orderPath(w.order)}>{`${orderNo(w.order)} ${w.order.title}`}</RouteAnchor> },
-    // A part from part-numbers has a page here, also under an old number.
-    { label: t('partNumber'), value: !part.partNumber ? none : source.system === 'part-numbers' ? <RouteAnchor to={`/pn/${encodeURIComponent(part.partNumber)}`}>{part.partNumber}</RouteAnchor> : part.partNumber },
-    { label: t('revision'), value: part.revision || none },
-    { label: t('material'), value: part.material || none },
-    { label: t('fileLocation'), value: part.fileLocation ? file : none },
-    { label: t('dueDate'), value: w.dueDate ? day(w.dueDate) : none },
-    { label: t('process'), value: w.process?.name ?? none },
-    { label: t('stockSpec'), value: w.stockSpec || none },
-    { label: t('stockSource'), value: w.stockSource || none },
-    { label: t('machine'), value: w.machine || none },
-    { label: t('fulfillment.label'), value: known('fulfillment', w.fulfillment) },
-    { label: t('assignee'), value: w.assignee ? personName(w.assignee) : t('people.unassigned') },
-    { label: t('requester'), value: personName(w.requester) },
-    { label: t('createdAt'), value: time(w.createdAt) },
-    ...(source.projectKey ? [{ label: t('project'), value: source.projectKey }] : []),
-    ...(source.bomReleaseNo ? [{ label: t('bomRelease'), value: `v${source.bomReleaseNo}` }] : []),
-  ];
+  const { part, source, outsourceJob: job } = w;
+  const fact = (label: string, value: ReactNode): Fact[] => (value ? [{ label, value }] : []);
+  const groups = [
+    {
+      key: 'making',
+      items: [
+        ...fact(t('dueDate'), w.dueDate && day(w.dueDate)),
+        ...fact(t('process'), w.process?.name ?? <Text color="fg.muted">{t('noProcess')}</Text>),
+        ...fact(t('assignee'), w.assignee ? personName(w.assignee) : <Text color="fg.muted">{t('people.unassigned')}</Text>),
+        ...fact(t('stockSpec'), w.stockSpec),
+        ...fact(t('stockSource'), w.stockSource),
+        ...fact(t('machine'), w.machine),
+        ...fact(t('fulfillment.label'), known('fulfillment', w.fulfillment)),
+        ...fact(t('outsource.job'), job && <Text as="span"><RouteAnchor to={outsourceJobPath(job)}>{`${outsourceJobNo(job)} ${job.vendorName}`}</RouteAnchor>{` · ${known('stage', job.stage)}`}</Text>),
+      ],
+    },
+    {
+      key: 'part',
+      items: [
+        ...fact(t('fileLocation'), part.fileLocation && <FileLocation value={part.fileLocation} />),
+        // A part from part-numbers has a page here, also under an old number.
+        ...fact(t('partNumber'), part.partNumber && source.system === 'part-numbers' ? <RouteAnchor to={`/pn/${encodeURIComponent(part.partNumber)}`}>{part.partNumber}</RouteAnchor> : part.partNumber),
+        ...fact(t('revision'), part.revision),
+        ...fact(t('material'), part.material),
+      ],
+    },
+    {
+      key: 'order',
+      items: [
+        ...fact(t('order'), <RouteAnchor to={orderPath(w.order)}>{`${orderNo(w.order)} ${w.order.title}`}</RouteAnchor>),
+        ...fact(t('requester'), personName(w.requester)),
+        ...fact(t('createdAt'), time(w.createdAt)),
+        ...fact(t('project'), source.projectKey),
+        ...fact(t('bomRelease'), source.bomReleaseNo && `v${source.bomReleaseNo}`),
+      ],
+    },
+  ] as const;
+  return (
+    <Card.Root>
+      <Card.Body>
+        <Stack gap="6">
+          {w.note && (
+            <Stack gap="1">
+              <Text textStyle="sm" color="fg.muted">{t('note')}</Text>
+              <LinkedText>{w.note}</LinkedText>
+            </Stack>
+          )}
+          {groups.map(({ key, items }) => items.length > 0 && (
+            <Stack key={key} gap="3" as="section">
+              <TitleBar level={3} title={t(`facts.${key}`)} />
+              <FactList minChildWidth={{ base: '8rem', md: '11rem' }} items={[...items]} />
+            </Stack>
+          ))}
+        </Stack>
+      </Card.Body>
+    </Card.Root>
+  );
 }

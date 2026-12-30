@@ -27,7 +27,8 @@ export function actionsFor(w: WorkOrder, v: Viewer): Action[] {
     accept: manage && status === 'submitted',
     resubmit: own && status === 'returned',
     start: v.scopes.includes('work_orders:produce') && status === 'accepted' && inHouse,
-    produce: v.scopes.includes('work_orders:produce') && (status === 'in_progress' || (status === 'accepted' && inHouse)),
+    // Whoever manages outsourced work may also report what arrived from the vendor.
+    produce: (v.scopes.includes('work_orders:produce') && (status === 'in_progress' || (status === 'accepted' && inHouse))) || (manage && w.fulfillment === 'outsourced' && status === 'in_progress'),
     inspect: v.scopes.includes('work_orders:inspect') && status === 'in_progress' && w.counts.awaitingInspection > 0,
     return: manage && (status === 'submitted' || status === 'accepted'),
     closeShort: manage && status === 'in_progress' && w.counts.awaitingInspection === 0,
@@ -35,6 +36,17 @@ export function actionsFor(w: WorkOrder, v: Viewer): Action[] {
     cancel: status === 'submitted' || status === 'returned' ? own : manage && (status === 'accepted' || status === 'in_progress'),
   };
   return (Object.keys(offered) as Action[]).filter((a) => offered[a]);
+}
+
+/** The steps that move the work on, in their order; the other actions are exceptions. */
+export const STEPS = ['accept', 'resubmit', 'start', 'produce', 'inspect'] as const satisfies Action[];
+export type Step = (typeof STEPS)[number];
+
+/** The usual next one of the offered steps. None when all parts were made and someone else has to inspect them. */
+export function primaryAction(w: WorkOrder, actions: readonly Action[]): Step | undefined {
+  const usual: Step[] = ['accept', 'resubmit', 'start', 'inspect'];
+  if (w.counts.remaining > 0) usual.push('produce');
+  return usual.find((s) => actions.includes(s));
 }
 
 /** Work under way can only be cancelled with a reason. */
@@ -53,11 +65,22 @@ export function editableFields(w: WorkOrder, v: Viewer): FieldGroup[] {
     part: own && open && w.source.system === 'manual',
     making: (own && open) || (manage && working),
     machine: planned,
-    fulfillment: manage && (status === 'submitted' || status === 'accepted'),
+    // Work in an outsource job has to be taken out of it first.
+    fulfillment: manage && !w.outsourceJob && (status === 'submitted' || status === 'accepted'),
     planning: planned,
   };
   return (Object.keys(allowed) as FieldGroup[]).filter((g) => allowed[g]);
 }
+
+/** Whether to offer arranging accepted work: who makes it, on what, and how urgently. */
+export const canPlan = (w: WorkOrder, v: Viewer) => w.status === 'accepted' && v.scopes.includes('work_orders:manage');
+
+/** Whether the viewer was given work that they may not do: being assigned does not bring the role it takes. */
+export const lacksRole = (w: WorkOrder, v: Viewer) =>
+  w.assignee?.id === v.sub && w.fulfillment === 'in_house' && (w.status === 'accepted' || w.status === 'in_progress') && !v.scopes.includes('work_orders:produce');
+
+/** The work orders with parts the viewer may inspect, whoever makes them. */
+export const toInspect = (workOrders: readonly WorkOrder[], viewer: (w: WorkOrder) => Viewer) => workOrders.filter((w) => actionsFor(w, viewer(w)).includes('inspect'));
 
 /** What can be settled while accepting. */
 export const acceptFields: FieldGroup[] = ['making', 'machine', 'fulfillment', 'planning'];

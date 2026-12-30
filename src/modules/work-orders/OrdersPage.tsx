@@ -1,39 +1,48 @@
-import { Stack, Switch } from '@chakra-ui/react';
+import { Alert, HStack, Stack } from '@chakra-ui/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { DataTable, EmptyState, FilterBar, type DataColumn } from '@team6083/ui';
+import { DataTable, EmptyState, type DataColumn } from '@team6083/ui';
 import { useTranslation } from 'react-i18next';
 import { LuClipboardList } from 'react-icons/lu';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useWorkOrders, type OrderFilters, type OrderSummary } from '../../api/work-orders/client';
 import { personName } from '../../api/personName';
 import { pageState } from '../../components/PageStates';
-import { RouteAnchor } from '../../components/RouteLinks';
-import { orderNo, orderPath } from './paths';
-import { ordersQuery } from './queries';
+import { RouteAnchor, RouteButton } from '../../components/RouteLinks';
+import { SelectField } from '../../components/ui/select';
+import { FilterSwitch } from './FilterSwitch';
+import { OrderProgress } from './OrderProgress';
+import { orderNo, orderPath, viewPath } from './paths';
+import { ordersQuery, viewQuery } from './queries';
 import { useTexts } from './texts';
+import { useAddressFilters } from './useAddressFilters';
 import { useCursorPages } from './useCursorPages';
 
+/** Orders with how far they are: unfinished ones unless told otherwise, the user's own or everyone's. */
 export function OrdersPage() {
   const { t } = useTranslation('work-orders');
-  const [params, setParams] = useSearchParams();
-  const mine = params.get('mine') === 'true';
-  const open = params.get('open') === 'true';
-  const set = (next: { mine: boolean; open: boolean }) =>
-    setParams(Object.fromEntries(Object.entries(next).filter(([, on]) => on).map(([key]) => [key, 'true'])), { replace: true });
-  const toggle = (label: string, checked: boolean, onChange: (on: boolean) => void) => (
-    <Switch.Root checked={checked} onCheckedChange={(e) => onChange(e.checked)}>
-      <Switch.HiddenInput />
-      <Switch.Control />
-      <Switch.Label>{label}</Switch.Label>
-    </Switch.Root>
-  );
-  const filters: OrderFilters = { requester: mine ? 'me' : undefined, open: open ? 'true' : undefined };
+  const { filters: { mine, all }, change } = useAddressFilters((params) => ({ mine: params.get('mine') === 'true', all: params.get('status') === 'all' }));
+  const returned = useQuery(viewQuery(useWorkOrders(), 'returned')).data?.items.length ?? 0;
+  const filters: OrderFilters = { requester: mine ? 'me' : undefined, open: all ? undefined : 'true' };
   return (
     <Stack gap="4">
-      <FilterBar activeCount={Number(mine) + Number(open)} onClear={() => set({ mine: false, open: false })}>
-        {toggle(t('onlyMine'), mine, (on) => set({ mine: on, open }))}
-        {toggle(t('onlyOpen'), open, (on) => set({ mine, open: on }))}
-      </FilterBar>
+      {returned > 0 && (
+        <Alert.Root alignItems="center" status="warning">
+          <Alert.Indicator />
+          <Alert.Content><Alert.Description>{t('returnedToYou', { count: returned })}</Alert.Description></Alert.Content>
+          <RouteButton to={viewPath('returned')} variant="outline">{t('views.returned')}</RouteButton>
+        </Alert.Root>
+      )}
+      <HStack wrap="wrap" gap="4">
+        <SelectField
+          aria-label={t('status.label')}
+          size="sm"
+          w="40"
+          value={all ? 'all' : 'open'}
+          onChange={(v) => change({ status: v === 'all' ? 'all' : undefined })}
+          options={[{ value: 'open', label: t('open') }, { value: 'all', label: t('all') }]}
+        />
+        <FilterSwitch label={t('onlyMine')} checked={mine} onChange={(on) => change({ mine: on ? 'true' : undefined })} />
+      </HStack>
       <List key={JSON.stringify(filters)} filters={filters} />
     </Stack>
   );
@@ -49,10 +58,10 @@ function List({ filters }: { filters: OrderFilters }) {
   if (wait || !page.data) return wait;
   const columns: DataColumn<OrderSummary>[] = [
     { key: 'title', header: t('order'), priority: 'primary', cell: (o) => <RouteAnchor to={orderPath(o)}>{`${orderNo(o)} ${o.title}`}</RouteAnchor> },
-    { key: 'progress', header: t('progress'), cell: (o) => t('progressOf', o.progress) },
+    { key: 'progress', header: t('progress'), width: '14rem', cell: (o) => <OrderProgress order={o} /> },
     { key: 'project', header: t('project'), priority: 'secondary', cell: (o) => o.source.projectKey },
     { key: 'requester', header: t('requester'), cell: (o) => personName(o.requester) },
-    { key: 'createdAt', header: t('createdAt'), cell: (o) => time(o.createdAt) },
+    { key: 'createdAt', header: t('createdAt'), priority: 'secondary', cell: (o) => time(o.createdAt) },
   ];
   return (
     <DataTable

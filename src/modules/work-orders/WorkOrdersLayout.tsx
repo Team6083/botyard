@@ -5,7 +5,7 @@ import { LuPlus } from 'react-icons/lu';
 import { Outlet } from 'react-router';
 import { LinkTabs } from '../../components/LinkTabs';
 import { RouteButton } from '../../components/RouteLinks';
-import { newOrderPath, ordersPath, settingsPath, workOrdersPath } from './paths';
+import { newOrderPath, ordersPath, outsourcePath, settingsPath, workOrdersPath } from './paths';
 import { useWorkshops } from './useWorkshops';
 
 /** The lists and the settings; a single order or work order has a page of its own. */
@@ -29,6 +29,7 @@ export function WorkOrdersLayout() {
         tabs={[
           { to: workOrdersPath, label: t('workOrders'), end: true },
           { to: ordersPath, label: t('orders') },
+          { to: outsourcePath, label: t('outsource.jobs') },
           ...(can('workshop:manage_settings') || can('workshop:manage_members') ? [{ to: settingsPath, label: t('settings') }] : []),
         ]}
       />

@@ -21,6 +21,8 @@ export interface NavEntry {
   /** i18n key with its namespace. */
   label: string;
   icon: ReactNode;
+  /** Shown after the label, e.g. how much waits for the user. */
+  badge?: ReactNode;
   /** Path prefixes of the pages that belong to this entry, besides `href` itself. */
   prefixes?: string[];
   /** Shown only to server admins. */

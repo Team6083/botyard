@@ -1,7 +1,7 @@
 import { expect, test as setup } from '@playwright/test';
 import { PARTBOOK_URL } from './support/env';
 
-// Fills partbook with one purchased part, as a service account: the app itself never talks to partbook.
+// Fills partbook with one purchased part and one raw material, as a service account: the app itself never talks to partbook.
 setup('seed partbook', async ({ request }) => {
   const login = await request.post('http://localhost:28180/realms/example/protocol/openid-connect/token', {
     form: { grant_type: 'client_credentials', client_id: 'e2e-seed', client_secret: 'e2e-secret' },
@@ -24,6 +24,8 @@ setup('seed partbook', async ({ request }) => {
   const bore = await create('/parameter-templates', { name: 'Bore', type: 'number', unit: 'mm' });
   await put(`/categories/${bearings}/parameters`, 1, { parameters: [{ templateId: bore, required: false }] });
   const part = await create('/parts', { name: 'Ball bearing 608', categoryId: bearings, parameters: [{ templateId: bore, value: '8', unit: 'mm' }] });
+  const raw = await create('/categories', { name: 'Raw material' });
+  await create('/parts', { name: 'PC sheet 3 mm', description: 'Clear', categoryId: raw, parameters: [] });
   const companyId = await create('/companies', { name: 'Example Bearings', isManufacturer: true });
   const manufacturerPartId = await create(`/parts/${part}/manufacturer-parts`, { companyId, mpn: 'EB-608' });
   const other = await create('/companies', { name: 'Other Bearings', isManufacturer: true });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scope, WorkOrder, WorkOrderRecord } from '../../api/work-orders/client';
-import { actionsFor, canVoid, editableFields, type Viewer } from './rules';
+import { actionsFor, canVoid, editableFields, lacksRole, primaryAction, type Action, type Viewer } from './rules';
 import { itemBody, emptyItem, patchBody, valuesOf } from './workOrderForm';
 import { filterQuery, readFilters } from './filters';
 
@@ -31,6 +31,8 @@ describe('actionsFor', () => {
     ['a manager, closed short', { status: 'completed', closedShort: true }, 0, manager, ['reopen']],
     ['a maker, accepted', { status: 'accepted' }, 0, maker, ['start', 'produce']],
     ['a maker, accepted but outsourced', { status: 'accepted', fulfillment: 'outsourced' }, 0, maker, []],
+    ['a manager, outsourced in progress', { status: 'in_progress', fulfillment: 'outsourced' }, 0, manager, ['produce', 'closeShort', 'cancel']],
+    ['a manager, outsourced but accepted', { status: 'accepted', fulfillment: 'outsourced' }, 0, manager, ['return', 'cancel']],
     ['a maker, in progress', { status: 'in_progress' }, 0, maker, ['produce']],
     ['an inspector with nothing to inspect', { status: 'in_progress' }, 0, inspector, []],
     ['an inspector', { status: 'in_progress' }, 1, inspector, ['inspect']],
@@ -40,12 +42,27 @@ describe('actionsFor', () => {
   });
 });
 
+describe('lacksRole', () => {
+  const mine = { status: 'accepted', assignee: { id: 'eva', name: 'Eva' } } as const;
+  it.each<[string, Partial<WorkOrder>, Viewer, boolean]>([
+    ['the assignee without the role', mine, requester, true],
+    ['an assignee who may only manage', mine, viewer('eva', 'work_orders:manage'), true],
+    ['an assignee with the role', mine, viewer('eva', 'work_orders:produce'), false],
+    ['someone else', mine, other, false],
+    ['outsourced work', { ...mine, fulfillment: 'outsourced' }, requester, false],
+    ['finished work', { ...mine, status: 'completed' }, requester, false],
+  ])('%s', (_, more, v, want) => {
+    expect(lacksRole(workOrder(more), v)).toBe(want);
+  });
+});
+
 describe('editableFields', () => {
   it.each<[string, Partial<WorkOrder>, Viewer, string[]]>([
     ['the requester before acceptance', {}, requester, ['request', 'part', 'making']],
     ['an order from the BOM', { source: { system: 'part-numbers' } as WorkOrder['source'] }, requester, ['request', 'making']],
     ['the requester after acceptance', { status: 'accepted' }, requester, []],
     ['a manager, accepted', { status: 'accepted' }, manager, ['making', 'machine', 'fulfillment', 'planning']],
+    ['a manager, accepted and in an outsource job', { status: 'accepted', outsourceJob: { id: 'j' } as WorkOrder['outsourceJob'] }, manager, ['making', 'machine', 'planning']],
     ['a manager, in progress', { status: 'in_progress' }, manager, ['making', 'machine', 'planning']],
     ['a manager, returned', { status: 'returned' }, manager, ['request', 'part', 'making']],
     ['a manager, completed', { status: 'completed' }, manager, []],
@@ -87,6 +104,19 @@ describe('patchBody', () => {
 describe('filters', () => {
   it('shows unfinished work by default and ignores unknown values', () => {
     expect(filterQuery(readFilters(new URLSearchParams('status=nope&priority=urgent')))).toEqual({ status: ['submitted', 'returned', 'accepted', 'in_progress'] });
-    expect(filterQuery(readFilters(new URLSearchParams('status=all&people=unassigned&overdue=true&sort=due&process=none')))).toEqual({ assignee: 'none', overdue: 'true', sort: 'due', processId: 'none' });
+    expect(filterQuery(readFilters(new URLSearchParams('status=all&people=unassigned&overdue=true&sort=due&process=none&fulfillment=outsourced')))).toEqual({ assignee: 'none', overdue: 'true', sort: 'due', processId: 'none', fulfillment: 'outsourced' });
+  });
+});
+
+describe('the usual next step', () => {
+  const next = (remaining: number, ...actions: Action[]) => primaryAction({ counts: { remaining } } as WorkOrder, actions);
+  it('is to inspect before making more, and to start before reporting', () => {
+    expect(next(2, 'produce', 'inspect', 'cancel')).toBe('inspect');
+    expect(next(2, 'start', 'produce')).toBe('start');
+    expect(next(2, 'produce')).toBe('produce');
+  });
+  it('is nothing when only spares could be made, or only exceptions are left', () => {
+    expect(next(0, 'produce')).toBeUndefined();
+    expect(next(2, 'cancel', 'return')).toBeUndefined();
   });
 });

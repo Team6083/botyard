@@ -18,6 +18,9 @@ export function useWorkshops(): WorkshopState {
 
 /** The user as seen from a work order's workshop. */
 export function useViewer(): (w: Pick<WorkOrder, 'workshop'>) => Viewer {
-  const { me, workshops } = useWorkshops();
+  return viewerIn(useWorkshops());
+}
+
+export function viewerIn({ me, workshops }: WorkshopState): (w: Pick<WorkOrder, 'workshop'>) => Viewer {
   return (w) => ({ sub: me.sub, scopes: workshops.find((s) => s.key === w.workshop)?.myScopes ?? [] });
 }

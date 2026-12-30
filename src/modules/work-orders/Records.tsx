@@ -1,7 +1,6 @@
 import { Badge, HStack, Stack, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { DataTable, EmptyState, TitleBar, type DataColumn } from '@team6083/ui';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuBan, LuListChecks } from 'react-icons/lu';
 import { useWorkOrders, type WorkOrder, type WorkOrderRecord } from '../../api/work-orders/client';
@@ -13,7 +12,7 @@ import { useTexts } from './texts';
 import { useViewer } from './useWorkshops';
 
 /** What was reported about production and inspection, voided reports included. */
-export function Records({ workOrder, actions, onVoid }: { workOrder: WorkOrder; actions: ReactNode; onVoid: (record: WorkOrderRecord) => void }) {
+export function Records({ workOrder, onVoid }: { workOrder: WorkOrder; onVoid: (record: WorkOrderRecord) => void }) {
   const { t } = useTranslation('work-orders');
   const { known, time } = useTexts();
   const viewer = useViewer()(workOrder);
@@ -38,12 +37,12 @@ export function Records({ workOrder, actions, onVoid }: { workOrder: WorkOrder; 
         </Stack>
       ),
     },
-    { key: 'by', header: t('reportedBy'), width: '12rem', cell: (r) => personName(r.createdBy) },
-    { key: 'at', header: t('reportedAt'), width: '13rem', cell: (r) => time(r.createdAt) },
+    { key: 'by', header: t('reportedBy'), width: '9rem', cell: (r) => personName(r.createdBy) },
+    { key: 'at', header: t('reportedAt'), width: '12rem', cell: (r) => time(r.createdAt) },
   ];
   return (
     <Stack gap="3" as="section">
-      <TitleBar title={t('records')} end={actions} />
+      <TitleBar title={t('records')} />
       {pageState(records) ?? (
         <DataTable
           aria-label={t('records')}

@@ -26,7 +26,7 @@
   },
   "config": {
     "partNumbersOpenapi": "ce8071c37c403fa31ab9757bdccc3fd5600d338f",
-    "workOrdersOpenapi": "4961da7881c4ea4e3f7b26012662720a8777416b"
+    "workOrdersOpenapi": "46f066e1f88036496b1b41f39538285a77cda987"
   },
   "overrides": {
     "openapi-typescript": {

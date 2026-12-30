@@ -16,6 +16,8 @@ export const itemSchema = z.object({
   dueDate: z.string(),
   note: optionalText(2000),
   processId: z.string(),
+  /** From the parts catalog, with its name in `stockSpec`; or "" with the stock in words. */
+  stockPartId: z.string(),
   stockSpec: optionalText(200),
   stockSource: optionalText(100),
 });
@@ -27,14 +29,36 @@ export const emptyItem = (): ItemValues => ({
   dueDate: '',
   note: '',
   processId: '',
+  stockPartId: '',
   stockSpec: '',
   stockSource: '',
 });
 
-export const orderSchema = z.object({ title: requiredText(100), items: z.array(itemSchema).min(1).max(100) });
+/** Stands for "in no project"; no id starts with a space. */
+export const BY_HAND = ' by hand';
+
+/** An item with where its part was chosen: a project's id, BY_HAND, or "" before either. */
+const orderItemSchema = itemSchema.extend({ project: z.string(), itemId: z.string() });
+export type OrderItemValues = z.infer<typeof orderItemSchema>;
+
+/** The next part of an order is usually from the same project and needed on the same day. */
+export const nextItem = (last?: OrderItemValues): OrderItemValues => ({ ...emptyItem(), project: last?.project ?? '', itemId: '', dueDate: last?.dueDate ?? '' });
+
+export const orderSchema = z.object({ title: requiredText(100), items: z.array(orderItemSchema).min(1).max(100) });
 export type OrderValues = z.infer<typeof orderSchema>;
 
-export const itemBody = (v: ItemValues): ManualItem => ({ ...v, quantity: Number(v.quantity), dueDate: v.dueDate || null, processId: v.processId || null });
+/** The API takes a stock part or a text, never both. */
+const stockBody = ({ stockPartId, stockSpec }: Pick<ItemValues, 'stockPartId' | 'stockSpec'>) => (stockPartId ? { stockPartId } : { stockSpec });
+
+export const itemBody = (v: ItemValues): ManualItem => ({
+  part: v.part,
+  quantity: Number(v.quantity),
+  dueDate: v.dueDate || null,
+  note: v.note,
+  processId: v.processId || null,
+  ...stockBody(v),
+  stockSource: v.stockSource,
+});
 
 export const workOrderSchema = itemSchema.extend({
   machine: optionalText(100),
@@ -50,6 +74,7 @@ export const valuesOf = (w: WorkOrder): WorkOrderValues => ({
   dueDate: w.dueDate ?? '',
   note: w.note.trim(),
   processId: w.process?.id ?? '',
+  stockPartId: w.stockPartId ?? '',
   stockSpec: w.stockSpec,
   stockSource: w.stockSource,
   machine: w.machine,
@@ -61,7 +86,7 @@ export const valuesOf = (w: WorkOrder): WorkOrderValues => ({
 const FIELDS: Record<FieldGroup, (keyof WorkOrderValues)[]> = {
   part: ['part'],
   request: ['quantity', 'dueDate', 'note'],
-  making: ['processId', 'stockSpec', 'stockSource'],
+  making: ['processId', 'stockSource'],
   machine: ['machine'],
   fulfillment: ['fulfillment'],
   planning: ['assigneeId', 'priority'],
@@ -76,7 +101,6 @@ export function patchBody(w: WorkOrder, v: WorkOrderValues, groups: readonly Fie
     dueDate: v.dueDate || null,
     note: v.note,
     processId: v.processId || null,
-    stockSpec: v.stockSpec,
     stockSource: v.stockSource,
     machine: v.machine,
     fulfillment: v.fulfillment,
@@ -85,5 +109,10 @@ export function patchBody(w: WorkOrder, v: WorkOrderValues, groups: readonly Fie
   };
   const partChanged = Object.entries(v.part).some(([key, value]) => value !== old.part[key as keyof typeof old.part]);
   const changed = groups.flatMap((g) => FIELDS[g]).filter((f) => (f === 'part' ? partChanged : v[f] !== old[f]));
-  return Object.fromEntries(changed.map((f) => [f, patch[f]]));
+  const stockChanged = groups.includes('making') && (v.stockPartId !== old.stockPartId || v.stockSpec !== old.stockSpec);
+  return {
+    ...Object.fromEntries(changed.map((f) => [f, patch[f as keyof WorkOrderPatch]])),
+    // Going from a stock part to words takes the part away, also when the words are its name.
+    ...(stockChanged && (old.stockPartId && !v.stockPartId ? { stockPartId: null, stockSpec: v.stockSpec } : stockBody(v))),
+  };
 }

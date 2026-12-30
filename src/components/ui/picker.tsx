@@ -12,6 +12,8 @@ export interface PickerOption {
 interface Props {
   label: string;
   options: readonly PickerOption[];
+  /** Whether something has to be picked; without it the pick can be taken back. */
+  required?: boolean;
   /** The value to start with. */
   defaultValue?: string;
   onChange: (value: string) => void;
@@ -25,7 +27,7 @@ interface Props {
 }
 
 /** Picks one thing out of many by typing part of its name. */
-export function Picker({ label, options, defaultValue, onChange, errorText, helperText, placeholder, emptyText, onSearch }: Props) {
+export function Picker({ label, options, defaultValue, onChange, errorText, helperText, placeholder, emptyText, onSearch, required = true }: Props) {
   const { t } = useTranslation();
   const { contains } = useFilter({ sensitivity: 'base' });
   const [text, setText] = useState('');
@@ -34,7 +36,7 @@ export function Picker({ label, options, defaultValue, onChange, errorText, help
     [options, onSearch, contains, text],
   );
   return (
-    <Field.Root invalid={!!errorText} required>
+    <Field.Root invalid={!!errorText} required={required}>
       <Combobox.Root
         collection={collection}
         defaultValue={defaultValue ? [defaultValue] : []}
@@ -56,6 +58,7 @@ export function Picker({ label, options, defaultValue, onChange, errorText, help
         <Combobox.Control>
           <Combobox.Input />
           <Combobox.IndicatorGroup>
+            {!required && <Combobox.ClearTrigger />}
             <Combobox.Trigger />
           </Combobox.IndicatorGroup>
         </Combobox.Control>

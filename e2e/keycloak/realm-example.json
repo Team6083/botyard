@@ -152,6 +152,31 @@
       ]
     },
     {
+      "clientId": "work-orders-svc",
+      "name": "Service account work-orders reads partbook with",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "e2e-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "partbook-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "partbook-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
       "clientId": "e2e-seed",
       "name": "Fills partbook with test data",
       "enabled": true,
