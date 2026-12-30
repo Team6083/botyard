@@ -89,9 +89,9 @@ function InspectionForm({ workOrder, onClose }: FormProps) {
   return (
     <DialogForm submitLabel={t('action.inspect')} pending={add.isPending} onSubmit={submit}>
       <Text>{t('inspectHelp', { count: awaitingInspection })}</Text>
-      <SimpleGrid columns={3} gap="4">
+      <SimpleGrid columns={{ base: 1, sm: 3 }} gap="4">
         {(['passed', 'rework', 'scrapped'] as const).map((name) => (
-          <FormField key={name} label={t(`counts.${name}`)} required errorText={fieldError(errors[name])}>
+          <FormField key={name} label={t(`counts.${name}`)} helperText={t(`inspectResultHelp.${name}`)} required errorText={fieldError(errors[name])}>
             <Input inputMode="numeric" autoComplete="off" {...form.register(name)} />
           </FormField>
         ))}

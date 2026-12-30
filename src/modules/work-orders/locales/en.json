@@ -138,6 +138,11 @@
     "production": "Production",
     "inspection": "Inspection"
   },
+  "inspectResultHelp": {
+    "passed": "Good to use. Extra parts count here too.",
+    "rework": "Not right yet, but the same part can be fixed. Report it as made again once it is.",
+    "scrapped": "Cannot be fixed. Make a new one from new stock."
+  },
   "counts": {
     "produced": "Made",
     "passed": "Passed",

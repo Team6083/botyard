@@ -138,10 +138,15 @@
     "production": "生產",
     "inspection": "檢查"
   },
+  "inspectResultHelp": {
+    "passed": "可以用。多做的也算在這裡。",
+    "rework": "不合格，但同一個零件修一下還能用。修好後要再回報一次生產。",
+    "scrapped": "不能用也修不好，要拿新的原料重做。"
+  },
   "counts": {
     "produced": "已生產",
     "passed": "合格",
-    "rework": "重工",
+    "rework": "重修",
     "scrapped": "報廢",
     "awaitingInspection": "待檢查",
     "remaining": "還要做"
@@ -208,7 +213,7 @@
     "closedShort": "數量不足結單",
     "kind": "回報",
     "passed": "合格",
-    "rework": "重工",
+    "rework": "重修",
     "scrapped": "報廢",
     "part": {
       "name": "零件名稱",
