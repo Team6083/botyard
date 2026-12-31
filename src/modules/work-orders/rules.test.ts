@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scope, WorkOrder, WorkOrderRecord } from '../../api/work-orders/client';
-import { actionsFor, canVoid, editableFields, lacksRole, primaryAction, type Action, type Viewer } from './rules';
+import { actionsFor, canVoid, editableFields, lacksRole, listSteps, primaryAction, type Action, type Viewer } from './rules';
 import { itemBody, emptyItem, patchBody, valuesOf } from './workOrderForm';
 import { filterQuery, readFilters } from './filters';
 
@@ -118,5 +118,23 @@ describe('the usual next step', () => {
   it('is nothing when only spares could be made, or only exceptions are left', () => {
     expect(next(0, 'produce')).toBeUndefined();
     expect(next(2, 'cancel', 'return')).toBeUndefined();
+  });
+});
+
+describe('listSteps', () => {
+  const both = viewer('b', 'work_orders:produce', 'work_orders:inspect');
+  const mine = (awaiting: number, remaining: number, more: Partial<WorkOrder> = {}) => {
+    const w = workOrder({ status: 'in_progress', assignee: { id: 'b', name: 'Bo' } as WorkOrder['assignee'], ...more }, awaiting);
+    return { ...w, counts: { ...w.counts, remaining } };
+  };
+  it.each<[string, WorkOrder, Viewer, string[]]>([
+    ['own work, partly made', mine(1, 3), both, ['produce', 'inspect']],
+    ['own work, all made', mine(4, 0), both, ['inspect']],
+    ['own work, nothing to inspect', mine(0, 4), both, ['produce']],
+    ['own work, not started', mine(0, 4, { status: 'accepted' }), both, ['start']],
+    ['own work without the maker role', mine(1, 3), viewer('b', 'work_orders:inspect'), ['inspect']],
+    ['work of someone else', mine(1, 3, { assignee: null }), both, ['inspect']],
+  ])('%s', (_, w, v, want) => {
+    expect(listSteps(w, v)).toEqual(want);
   });
 });

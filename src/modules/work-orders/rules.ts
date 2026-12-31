@@ -49,6 +49,14 @@ export function primaryAction(w: WorkOrder, actions: readonly Action[]): Step | 
   return usual.find((s) => actions.includes(s));
 }
 
+/** The steps to offer in a list: the usual next one, and on the viewer's own work also making the rest while finished parts await inspection. */
+export function listSteps(w: WorkOrder, v: Viewer): Step[] {
+  const actions = actionsFor(w, v);
+  const primary = primaryAction(w, actions);
+  const makesRest = primary === 'inspect' && w.assignee?.id === v.sub && w.counts.remaining > 0;
+  return STEPS.filter((s) => s === primary || (makesRest && s === 'produce' && actions.includes(s)));
+}
+
 /** Work under way can only be cancelled with a reason. */
 export const cancelNeedsReason = (w: WorkOrder) => w.status === 'accepted' || w.status === 'in_progress';
 

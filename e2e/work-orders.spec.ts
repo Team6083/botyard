@@ -207,6 +207,29 @@ test('what someone made waits for inspection in a list of its own', async ({ pag
   await expect(row).toHaveCount(0);
 });
 
+test('one who makes and inspects can go on making while parts await inspection', async ({ page, request }) => {
+  await signIn(page, 'ada');
+  const api = await apiOf(page, request, WORK_ORDERS_URL);
+  const { sub } = await api<{ sub: string }>('GET', '/me');
+  const { items: processes } = await api<{ items: { id: string }[] }>('GET', '/workshops/main/processes');
+  const name = unique('Bracket');
+  const { workOrders: [w] } = await api<{ workOrders: { id: string; version: number }[] }>('POST', '/orders', { title: unique('Both'), items: [{ part: { name }, quantity: 2, processId: processes[0]!.id }] });
+  await api('POST', `/work-orders/${w!.id}/accept`, { assigneeId: sub }, w!.version);
+  await page.goto('/work-orders?view=mine');
+  const row = page.getByRole('row', { name: new RegExp(name) });
+  await api('POST', `/work-orders/${w!.id}/records`, { kind: 'production', quantity: 1 });
+  await page.reload();
+  await expect(row.getByRole('button', { name: 'Report inspection' })).toBeVisible();
+  await shot(page, 'make-and-inspect-desktop');
+  await row.getByRole('button', { name: 'Report production' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Parts made')).toHaveValue('1');
+  await dialog.getByRole('button', { name: 'Report production' }).click();
+  // All are made: only the inspection is left.
+  await expect(row.getByRole('button', { name: 'Report production' })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Report inspection' })).toBeVisible();
+});
+
 test('stock comes from the parts catalog, and an assignee without the role is told so', async ({ page, request, browser }) => {
   await signIn(page, 'eva');
   const eva = await apiOf(page, request, WORK_ORDERS_URL);

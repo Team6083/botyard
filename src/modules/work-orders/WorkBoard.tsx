@@ -10,7 +10,7 @@ import { RouteAnchor } from '../../components/RouteLinks';
 import { BatchDialog } from './BatchDialog';
 import { FileLocation } from './FileLocation';
 import { workOrderNo, workOrderPath } from './paths';
-import { actionsFor, canPlan, primaryAction } from './rules';
+import { actionsFor, canPlan, listSteps, primaryAction } from './rules';
 import { StatusBadges } from './StatusBadges';
 import { useTexts } from './texts';
 import { useViewer } from './useWorkshops';
@@ -42,7 +42,7 @@ export function WorkBoard({ workOrders, columns, details, arranging, empty, pagi
   // Accepting or arranging; kept while the dialog fades out.
   const [batch, setBatch] = useState({ open: false, accept: true, count: 0 });
 
-  const step = (w: WorkOrder) => primaryAction(w, actionsFor(w, viewer(w)));
+  const steps = (w: WorkOrder) => listSteps(w, viewer(w));
   const acceptable = (w: WorkOrder) => actionsFor(w, viewer(w)).includes('accept');
   const plannable = (w: WorkOrder) => canPlan(w, viewer(w));
   const picked = workOrders.filter((w) => selected.includes(w.id));
@@ -96,14 +96,19 @@ export function WorkBoard({ workOrders, columns, details, arranging, empty, pagi
     },
     ...columns.map((c) => all[c]),
   ];
-  if (workOrders.some((w) => step(w) || (arranging && plannable(w)))) {
+  if (workOrders.some((w) => steps(w).length > 0 || (arranging && plannable(w)))) {
     table.push({
       key: 'next',
       header: t('nextStep'),
       cell: (w) => {
         if (arranging && plannable(w)) return <Button size="xs" variant="outline" onClick={() => show(w, { kind: 'edit' })}>{t('batch.plan')}</Button>;
-        const next = step(w);
-        return next && <Button size="xs" loading={pending === w.id} onClick={() => onStep(w, next)}>{t(`action.${next}`)}</Button>;
+        const next = steps(w);
+        const primary = primaryAction(w, actionsFor(w, viewer(w)));
+        return next.length > 0 && (
+          <HStack wrap="wrap" gap="1">
+            {next.map((s) => <Button key={s} size="xs" variant={s === primary ? 'solid' : 'outline'} loading={pending === w.id} onClick={() => onStep(w, s)}>{t(`action.${s}`)}</Button>)}
+          </HStack>
+        );
       },
     });
   }
